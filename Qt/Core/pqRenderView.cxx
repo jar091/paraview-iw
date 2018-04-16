@@ -842,11 +842,10 @@ void pqRenderView::updateInteractionMode(pqOutputPort* opPort)
   if (is2DDataSet)
   {
     // reset camera
-    this
-      ->resetCamera()
+    this->resetCamera();
 
-      // Update the interaction
-      vtkSMPropertyHelper(this->getProxy(), "InteractionMode")
+    // Update the interaction
+    vtkSMPropertyHelper(this->getProxy(), "InteractionMode")
       .Set(vtkPVRenderView::INTERACTION_MODE_2D);
     this->getProxy()->UpdateVTKObjects();
   }
