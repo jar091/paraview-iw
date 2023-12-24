@@ -31,3 +31,9 @@ if (BUILD_SHARED_LIBS)
 endif()
 
 vtk_test_cxx_executable(vtkDigitalSignalProcessingDSPDataModelCxxTests tests)
+
+set_property(
+  SOURCE
+    TestMultiDimensionalImplicitBackend.cxx 
+  PROPERTY
+    SKIP_UNITY_BUILD_INCLUSION ON)

@@ -208,3 +208,16 @@ vtk_module_definitions(ParaView::pqCore PRIVATE QT_NO_KEYWORDS)
 
 vtk_module_definitions(ParaView::pqCore
   PRIVATE "PARAVIEW_PQCORE_ENABLE_PYTHON=$<BOOL:${PARAVIEW_USE_PYTHON}>")
+
+# FIXME: pqFileDialogModel.cxx:238:1: error: redefinition of 'struct {anonymous}::Q_QGS_Icons'
+set_property(
+  SOURCE
+    pqFileDialogModel.cxx
+    pqSpreadSheetViewSelectionModel.cxx
+    pqFileDialogRecentDirsModel.cxx
+    pqComparativeRenderView.cxx
+    pqFileDialogLocationModel.cxx
+    pqResetScalarRangeReaction.cxx
+    pqResetScalarRangeReaction.cxx
+  PROPERTY
+    SKIP_UNITY_BUILD_INCLUSION ON)
