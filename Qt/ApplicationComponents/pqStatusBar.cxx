@@ -11,6 +11,8 @@
 #include "vtkPVMemoryUseInformation.h"
 #include "vtkPVSystemConfigInformation.h"
 #include "vtkSMSession.h"
+#include "vtkSMSourceProxy.h"
+#include "vtkAlgorithm.h"
 
 #include <QProgressBar>
 #include <QStyleFactory>
@@ -39,6 +41,7 @@ pqStatusBar::pqStatusBar(QWidget* parentObject)
     progress_manager, SIGNAL(enableAbort(bool)), progress_bar, SLOT(enableAbort(bool)));
 
   QObject::connect(progress_bar, SIGNAL(abortPressed()), progress_manager, SLOT(triggerAbort()));
+  QObject::connect(progress_manager, SIGNAL(abort()), this, SLOT(abort()));
 
   this->MemoryProgressBar = new QProgressBar(this);
   this->MemoryProgressBar->setAlignment(Qt::AlignCenter);
@@ -167,4 +170,11 @@ void pqStatusBar::updateMemoryProgressBar()
     pqCoreUtilities::setPaletteHighlightToOk(palette);
   }
   this->MemoryProgressBar->setPalette(palette);
+}
+
+void pqStatusBar::abort()
+{
+  // Should implement actual client/server abort instead of relying on GetClientSideObject
+  vtkObjectBase* obj = pqActiveObjects::instance().activeSource()->getSourceProxy()->GetClientSideObject();
+  vtkAlgorithm::SafeDownCast(obj)->SetAbortExecuteAndUpdateTime();
 }

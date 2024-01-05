@@ -375,13 +375,17 @@ void vtkPVProgressHandler::RefreshProgress(const char* progress_text, double pro
     }
   }
 
+  // Should implement UpdateProgress in many more filters, including vtkStreamTracer
   this->SetLastProgressText(progress_text);
   this->LastProgress = static_cast<int>(progress * 100.0);
+
   // DEBUG useful for diagnosing filter progress events.
-  // std::cout << "Progress: " << progress_text << " " << progress * 100 << endl;
+  // std::cout << this <<": Progress: " << progress_text << " " << progress * 100 << " " << this->LastProgress << std::endl;
   this->InvokeEvent(vtkCommand::ProgressEvent, this);
-  this->SetLastProgressText(nullptr);
-  this->LastProgress = 0;
+  
+  // Definitely should not reset that since we may not be in the same thread as the GUI
+  //  this->SetLastProgressText(nullptr);
+  //  this->LastProgress = 0;
 }
 
 //----------------------------------------------------------------------------

@@ -31,6 +31,7 @@ public:
 protected Q_SLOTS:
   void updateServerConfigInfo();
   void updateMemoryProgressBar();
+  void abort();
 
 protected:
   vtkNew<vtkPVSystemConfigInformation> ServerConfigsInfo;

@@ -38,22 +38,27 @@ void pqProgressManager::onServerAdded(pqServer* server)
 {
   vtkPVProgressHandler* progressHandler = server->session()->GetProgressHandler();
 
-  pqCoreUtilities::connect(progressHandler, vtkCommand::StartEvent, this, SLOT(onStartProgress()));
-  pqCoreUtilities::connect(progressHandler, vtkCommand::EndEvent, this, SLOT(onEndProgress()));
+  // `Qt::QueuedConnection` matters here, in order to go through the thread barrier
+  pqCoreUtilities::connect(progressHandler, vtkCommand::StartEvent, this, SLOT(onStartProgress()), Qt::QueuedConnection);
+  pqCoreUtilities::connect(progressHandler, vtkCommand::EndEvent, this, SLOT(onEndProgress()), Qt::QueuedConnection);
   pqCoreUtilities::connect(
-    progressHandler, vtkCommand::ProgressEvent, this, SLOT(onProgress(vtkObject*)));
+    progressHandler, vtkCommand::ProgressEvent, this, SLOT(onProgress(vtkObject*)), Qt::QueuedConnection);
 }
 
 //-----------------------------------------------------------------------------
 bool pqProgressManager::eventFilter(QObject* obj, QEvent* evt)
 {
-  bool skipEvent = false;
+  return this->QObject::eventFilter(obj, evt);
+
+  // The event filter may need to be reimplemented more smartly in order to let go trough some events and not others
+  // however the right way to implement this would be to actually disable the whole UI except select widgets
+/*  bool skipEvent = false;
   bool skippableEvent = evt->type() == QEvent::KeyPress || evt->type() == QEvent::MouseButtonPress;
   if (this->ProgressCount > 0 && skippableEvent && !this->UnblockEvents)
   {
     skipEvent = (this->NonBlockableObjects.contains(obj) == false);
   }
-  return skipEvent ? true : this->QObject::eventFilter(obj, evt);
+  return skipEvent ? true : this->QObject::eventFilter(obj, evt);*/
 }
 
 //-----------------------------------------------------------------------------
@@ -176,11 +181,13 @@ void pqProgressManager::onStartProgress()
 {
   Q_EMIT progressStartEvent();
   this->setEnableProgress(true);
+  this->setEnableAbort(true);
 }
 
 //-----------------------------------------------------------------------------
 void pqProgressManager::onEndProgress()
 {
+  this->setEnableAbort(false);
   this->setEnableProgress(false);
   Q_EMIT progressEndEvent();
 }
