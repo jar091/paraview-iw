@@ -46,6 +46,7 @@ def mesh_needs_transpose(mesh):
     openPMD supports labeling nD arrays."""
     # the openPMD v1.0.*/1.1.* attribute dataOrder describes if metadata is to be inverted
     meta_data_in_C = mesh.data_order == "C"
+    print(mesh.axis_labels)
     first_axis_label = mesh.axis_labels[0] if meta_data_in_C else mesh.axis_labels[-1]
     last_axis_label = mesh.axis_labels[-1] if meta_data_in_C else mesh.axis_labels[0]
     # common for 1D and 2D data in openPMD from accelerator physics: axes labeled as x-z and only z
@@ -411,7 +412,7 @@ class openPMDReader(VTKPythonAlgorithmBase):
                     return (species_name, record_name)
         return (None, None)
 
-    def _load_array(self, var, chunk_offset, chunk_extent):
+    def _load_array(self, var, chunk_offset, chunk_extent, mode_rz=False):
         arrays = []
         for name, scalar in var.items():
             shp = scalar.shape
@@ -419,14 +420,17 @@ class openPMDReader(VTKPythonAlgorithmBase):
             self._series.flush()
             if not math.isclose(1.0, scalar.unit_SI):
                 comp = comp * scalar.unit_SI
-            if len(shp) == 3:
+            if mode_rz:
+                arrays.append(comp)
+            elif len(shp) == 3:
                 arrays.append(np.transpose(comp, _3d) if mesh_needs_transpose(var) else comp)
             elif len(shp) == 2:
                 arrays.append(np.transpose(comp.reshape(shp[0], shp[1], 1), _2d) if mesh_needs_transpose(var) else comp)
             else:
                 arrays.append(comp)
-
         ncomp = len(var)
+        if mode_rz:
+            return arrays[0]
         if ncomp > 1:
             flt = np.ravel(arrays, order="F")
             return flt.reshape((flt.shape[0] // ncomp, ncomp))
@@ -530,7 +534,7 @@ class openPMDReader(VTKPythonAlgorithmBase):
 
     def _RequestFieldData(self, executive, output, outInfo, timeInfo):
         from vtkmodules.numpy_interface import dataset_adapter as dsa
-        from vtkmodules.vtkCommonDataModel import vtkImageData
+        from vtkmodules.vtkCommonDataModel import vtkImageData, vtkStructuredGrid
         from vtkmodules.vtkCommonExecutionModel import vtkExtentTranslator
 
         piece = outInfo.Get(executive.UPDATE_PIECE_NUMBER())
@@ -581,7 +585,6 @@ class openPMDReader(VTKPythonAlgorithmBase):
             et.SetSplitModeToZSlab()  # note: Y and Z are both fine
             et.SetPiece(piece)
             et.SetNumberOfPieces(npieces)
-            # et.SetGhostLevel(nghosts)
             et.PieceToExtentByPoints()
             ext = et.GetExtent()
 
@@ -598,61 +601,52 @@ class openPMDReader(VTKPythonAlgorithmBase):
             chunk_cyl_shape = (chunk_extent[1], chunk_extent[2], nthetas)  # z, r, theta
             for name, var in arrays:
                 cyl_values = np.zeros(chunk_cyl_shape)
-                values = self._load_array(var[0], chunk_offset, chunk_extent)
+                values = self._load_array(var[0], chunk_offset, chunk_extent, mode_rz=True)
                 self._series.flush()
 
+                modes = int((theta_modes - 1) / 2)
                 for ntheta in range(nthetas):
-                    cyl_values[:, :, ntheta] += values[0, :, :]
+                    cyl_values[:, :, ntheta] = values[0, :, :]
+                    for m in range( modes):
+                        theta = thetas[ntheta]
+                        ireal  = m*2 + 1
+                        iimg   = m*2 + 2
+                        cyl_values[:, :, ntheta] += values[ireal, :, :] * np.cos(theta) + values[iimg, : , :] * np.sin(theta)
                 data.append((name, cyl_values))
-                # add all other modes via loop
-                # for m in range(theta_modes):
 
             cyl_spacing = [spacing[0], spacing[1], thetas[1] - thetas[0]]
 
             z_coord = np.linspace(
-                0.0, cyl_spacing[0] * chunk_cyl_shape[0], chunk_cyl_shape[0]
+                grid_offset[0], grid_offset[0] + cyl_spacing[0] * chunk_cyl_shape[0], chunk_cyl_shape[0]
             )
             r_coord = np.linspace(
-                0.0, cyl_spacing[1] * chunk_cyl_shape[1], chunk_cyl_shape[1]
+                grid_offset[1], grid_offset[1] + cyl_spacing[1] * chunk_cyl_shape[1], chunk_cyl_shape[1]
             )
             t_coord = thetas
 
-            # to cartesian
+            dims = (len(t_coord), len(r_coord), len(z_coord))
+
             cyl_coords = np.meshgrid(r_coord, z_coord, t_coord)
-            rs = cyl_coords[1]
-            zs = cyl_coords[0]
-            thetas = cyl_coords[2]
+            rs      = cyl_coords[0]
+            zs      = cyl_coords[1]
+            thetas  = cyl_coords[2]
 
             y_coord = rs * np.sin(thetas)
             x_coord = rs * np.cos(thetas)
             z_coord = zs
-            # mesh_pts = np.zeros((chunk_cyl_shape[0], chunk_cyl_shape[1], chunk_cyl_shape[2], 3))
-            # mesh_pts[:, :, :, 0] = z_coord
+            coords = np.empty((y_coord.size, 3), dtype=np.float64)
+            coords[:, 0] = x_coord.flatten()
+            coords[:, 1] = y_coord.flatten()
+            coords[:, 2] = z_coord.flatten()
 
-            img = vtkImageData()
-            img.SetExtent(
-                chunk_offset[1],
-                chunk_offset[1] + chunk_cyl_shape[0] - 1,
-                chunk_offset[2],
-                chunk_offset[2] + chunk_cyl_shape[1] - 1,
-                0,
-                nthetas - 1,
-            )
-            img.SetSpacing(cyl_spacing)
+            img = vtkStructuredGrid()
 
+            img.SetDimensions(dims[0], dims[1], dims[2])
             imgw = dsa.WrapDataObject(img)
+            imgw.SetPoints(coords)
             output.SetPartition(0, img)
             for name, array in data:
-                # print(array.shape)
-                # print(array.transpose(2,1,0).flatten(order='C').shape)
                 imgw.PointData.append(array.transpose(2, 1, 0).flatten(order="C"), name)
-
-            # data = []
-            # for name, var in arrays:
-            #     unit_SI = var[0].unit_SI
-            #     data.append((name, unit_SI * var[0].load_chunk(chunk_offset, chunk_extent)))
-            # self._series.flush()
-
         # fields/meshes: 1D-3D
         elif shp is not None:
             whole_extent = []
