@@ -46,7 +46,6 @@ def mesh_needs_transpose(mesh):
     openPMD supports labeling nD arrays."""
     # the openPMD v1.0.*/1.1.* attribute dataOrder describes if metadata is to be inverted
     meta_data_in_C = mesh.data_order == "C"
-    print(mesh.axis_labels)
     first_axis_label = mesh.axis_labels[0] if meta_data_in_C else mesh.axis_labels[-1]
     last_axis_label = mesh.axis_labels[-1] if meta_data_in_C else mesh.axis_labels[0]
     # common for 1D and 2D data in openPMD from accelerator physics: axes labeled as x-z and only z
@@ -597,21 +596,20 @@ class openPMDReader(VTKPythonAlgorithmBase):
 
             data = []
             nthetas = 100  # user parameter
-            thetas = np.linspace(0.0, 2.0 * np.pi, nthetas)
+            thetas  = np.linspace(0.0, 2.0 * np.pi, nthetas)
             chunk_cyl_shape = (chunk_extent[1], chunk_extent[2], nthetas)  # z, r, theta
             for name, var in arrays:
-                cyl_values = np.zeros(chunk_cyl_shape)
                 values = self._load_array(var[0], chunk_offset, chunk_extent, mode_rz=True)
+                cyl_values = np.repeat(values[0, :, :][:, :, np.newaxis], nthetas, axis=2)
                 self._series.flush()
-
                 modes = int((theta_modes - 1) / 2)
-                for ntheta in range(nthetas):
-                    cyl_values[:, :, ntheta] = values[0, :, :]
-                    for m in range( modes):
-                        theta = thetas[ntheta]
-                        ireal  = m*2 + 1
-                        iimg   = m*2 + 2
-                        cyl_values[:, :, ntheta] += values[ireal, :, :] * np.cos(theta) + values[iimg, : , :] * np.sin(theta)
+                for m in range( modes):
+                    ireal   = m*2 + 1
+                    iimg    = m*2 + 2
+                    real    = values[ireal, :, :]
+                    img     = values[iimg, : , :]
+                    for tind, theta in enumerate(thetas):
+                        cyl_values[:, :, tind] += real * np.cos(theta) +  img * np.sin(theta)
                 data.append((name, cyl_values))
 
             cyl_spacing = [spacing[0], spacing[1], thetas[1] - thetas[0]]
