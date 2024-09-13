@@ -97,6 +97,13 @@
         </Hints>
       </StringVectorProperty>
 
+      <IntVectorProperty name="Thetas"
+                    command="SetNumThetas"
+                    number_of_elements="1"
+                    default_values="12">
+        <Documentation>Set the theta resolution for RZ grids.</Documentation>
+      </IntVectorProperty>
+
       <Hints>
         <ReaderFactory extensions="pmd" file_description="openPMD files" />
       </Hints>

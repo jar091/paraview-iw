@@ -1,11 +1,9 @@
 # Authors: Berk Geveci, Axel Huebl, Utkarsh Ayachit
 #
-
+from paraview.util.vtkAlgorithm import smproperty, smproxy
 from vtkmodules.util.vtkAlgorithm import VTKPythonAlgorithmBase
 
 from .. import print_error
-
-import math
 
 try:
     import numpy as np
@@ -85,6 +83,7 @@ class openPMDReader(VTKPythonAlgorithmBase):
         self._series = None  # openPMD-api's data series holder
         self._timemap = {}  # maps time steps (int) in _series to physical time (float)
         self._timevalues = None  # the float values in _timemap (TODO: deduplicate, get on the fly from _timemap)
+        self._numthetas = 12
 
         # instructs ParaView what data sources to expect
         # this registers observers and callbacks
@@ -181,6 +180,11 @@ class openPMDReader(VTKPythonAlgorithmBase):
         TODO: remove this, duplicate of GetSpeciesSelection
         """
         return self._speciesselection
+    
+    def SetNumThetas(self, thetas):
+        if self._numthetas != thetas:
+            self._numthetas = thetas
+            self.Modified()
 
     def SetFileName(self, name):
         """Specify filename for the file to read.
@@ -417,9 +421,9 @@ class openPMDReader(VTKPythonAlgorithmBase):
             shp = scalar.shape
             comp = scalar.load_chunk(chunk_offset, chunk_extent)
             self._series.flush()
-            if not math.isclose(1.0, scalar.unit_SI):
-                comp = comp * scalar.unit_SI
+            comp = comp * scalar.unit_SI
             if mode_rz:
+                print(f"Data order for RZ var {var.data_order}, and comp shape {shp}")
                 arrays.append(comp)
             elif len(shp) == 3:
                 arrays.append(np.transpose(comp, _3d) if mesh_needs_transpose(var) else comp)
@@ -459,9 +463,9 @@ class openPMDReader(VTKPythonAlgorithmBase):
         arrays = []
         for name, scalar in var.items():
             comp = scalar.load_chunk([start], [end - start + 1])
-            self._series.flush()
-            if not math.isclose(1.0, scalar.unit_SI):
+            if np.issubdtype(comp.dtype, np.floating):
                 comp = comp * scalar.unit_SI
+            self._series.flush()
             arrays.append(comp)
 
         ncomp = len(var)
@@ -503,12 +507,14 @@ class openPMDReader(VTKPythonAlgorithmBase):
         pts = self._load_particles(itr, species, start, end)
         npts = pts.shape[0]
         ugrid.Points = pts
+        ugridVTK = ugrid.VTKObject
+        from vtkmodules.util.numpy_support import get_vtk_array_type
         for array in arrays:
             if array[1] == "position" or array[1] == "positionOffset":
                 continue
-            ugrid.PointData.append(
-                self._load_particle_array(itr, array[0], array[1], start, end), array[1]
-            )
+            nparr = self._load_particle_array(itr, array[0], array[1], start, end)
+            vtktype = get_vtk_array_type(nparr.dtype)
+            ugrid.PointData.append(nparr, array[1])
         from vtkmodules.vtkCommonDataModel import vtkCellArray
 
         ca = vtkCellArray()
@@ -595,7 +601,7 @@ class openPMDReader(VTKPythonAlgorithmBase):
             ]
 
             data = []
-            nthetas = 100  # user parameter
+            nthetas = self._numthetas  # user parameter
             thetas  = np.linspace(0.0, 2.0 * np.pi, nthetas)
             chunk_cyl_shape = (chunk_extent[1], chunk_extent[2], nthetas)  # z, r, theta
             for name, var in arrays:
