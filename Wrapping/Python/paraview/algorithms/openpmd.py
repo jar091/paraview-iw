@@ -39,15 +39,18 @@ _2d = (1, 2, 0)
 # For 1D data : in case data layout (z)
 _1d = (2, 1, 0)
 
-def mesh_needs_transpose(mesh):
+def mesh_needs_transpose(mesh, mode_rz=False):
     """VTK meshes are in order FortranArray[x,y,z].
     openPMD supports labeling nD arrays."""
     # the openPMD v1.0.*/1.1.* attribute dataOrder describes if metadata is to be inverted
     meta_data_in_C = mesh.data_order == "C"
     first_axis_label = mesh.axis_labels[0] if meta_data_in_C else mesh.axis_labels[-1]
     last_axis_label = mesh.axis_labels[-1] if meta_data_in_C else mesh.axis_labels[0]
+    print(first_axis_label, last_axis_label)
     # common for 1D and 2D data in openPMD from accelerator physics: axes labeled as x-z and only z
-    if (first_axis_label == "x" and last_axis_label == "z"):
+    if (not mode_rz and first_axis_label == "x" and last_axis_label == "z"):
+        return False
+    elif (mode_rz and first_axis_label == "z" and last_axis_label == "r"):
         return False
     else:
         return True
@@ -423,9 +426,8 @@ class openPMDReader(VTKPythonAlgorithmBase):
             self._series.flush()
             comp = comp * scalar.unit_SI
             if mode_rz:
-                print(f"Data order for RZ var {var.data_order}, and comp shape {shp}")
-                arrays.append(comp)
-            elif len(shp) == 3:
+                arrays.append(np.transpose() if mesh_needs_transpose(var, mode_rz) else comp)
+            if len(shp) == 3:
                 arrays.append(np.transpose(comp, _3d) if mesh_needs_transpose(var) else comp)
             elif len(shp) == 2:
                 arrays.append(np.transpose(comp.reshape(shp[0], shp[1], 1), _2d) if mesh_needs_transpose(var) else comp)
@@ -614,8 +616,7 @@ class openPMDReader(VTKPythonAlgorithmBase):
                     iimg    = m*2 + 2
                     real    = values[ireal, :, :]
                     img     = values[iimg, : , :]
-                    for tind, theta in enumerate(thetas):
-                        cyl_values[:, :, tind] += real * np.cos(theta) +  img * np.sin(theta)
+                    cyl_values += real[:, :, np.newaxis] * np.cos(thetas) + img[:, :, np.newaxis] * np.sin(thetas)
                 data.append((name, cyl_values))
 
             cyl_spacing = [spacing[0], spacing[1], thetas[1] - thetas[0]]
