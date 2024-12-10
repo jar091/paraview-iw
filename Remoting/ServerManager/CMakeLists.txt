@@ -172,6 +172,16 @@ set(template_classes
   vtkSIVectorPropertyTemplate
   vtkSMRangeDomainTemplate)
 
+# FIXME: vtkPVSessionServer.cxx:39:6: error: redefinition of 'void {anonymous}::RMICallback(void*, void*, int, int)'
+set_property(
+  SOURCE
+    vtkPVSessionServer.cxx
+    vtkSIVectorPropertyTemplate.cxx
+    vtkSIIdTypeVectorProperty.cxx
+    vtkSIDoubleVectorProperty.cxx
+  PROPERTY
+    SKIP_UNITY_BUILD_INCLUSION ON)
+  
 vtk_module_add_module(ParaView::RemotingServerManager
   CLASSES ${classes}
   HEADERS ${headers}

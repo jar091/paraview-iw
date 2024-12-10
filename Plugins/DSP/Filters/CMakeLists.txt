@@ -23,3 +23,5 @@ vtk_module_add_module(DigitalSignalProcessing::DSPFiltersPlugin
 
 paraview_add_server_manager_xmls(
   XMLS  DSPFilters.xml)
+
+set_property(TARGET DSPFiltersPlugin PROPERTY UNITY_BUILD OFF)

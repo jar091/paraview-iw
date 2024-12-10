@@ -385,3 +385,11 @@ if (PARAVIEW_USE_QTHELP)
     PRIVATE
       "Qt${PARAVIEW_QT_MAJOR_VERSION}::Help")
 endif ()
+
+# FIXME: pqResetScalarRangeReaction.cxx:32:13: error: redefinition of 'vtkSMProxy* {anonymous}::lutProxy(pqPipelineRepresentation*)'
+set_property(
+  SOURCE
+    pqResetScalarRangeReaction.cxx
+    pqCylinderPropertyWidget.cxx
+  PROPERTY
+    SKIP_UNITY_BUILD_INCLUSION ON)
