@@ -46,11 +46,11 @@ def mesh_needs_transpose(mesh, mode_rz=False):
     meta_data_in_C = mesh.data_order == "C"
     first_axis_label = mesh.axis_labels[0] if meta_data_in_C else mesh.axis_labels[-1]
     last_axis_label = mesh.axis_labels[-1] if meta_data_in_C else mesh.axis_labels[0]
-    print(first_axis_label, last_axis_label)
+    print(mesh.data_order, first_axis_label, last_axis_label)
     # common for 1D and 2D data in openPMD from accelerator physics: axes labeled as x-z and only z
     if (not mode_rz and first_axis_label == "x" and last_axis_label == "z"):
         return False
-    elif (mode_rz and first_axis_label == "z" and last_axis_label == "r"):
+    elif (mode_rz and last_axis_label == "z"):
         return False
     else:
         return True
@@ -426,7 +426,8 @@ class openPMDReader(VTKPythonAlgorithmBase):
             self._series.flush()
             comp = comp * scalar.unit_SI
             if mode_rz:
-                arrays.append(np.transpose() if mesh_needs_transpose(var, mode_rz) else comp)
+                print(var, comp.shape)
+                arrays.append(np.transpose(comp, axes=(0, 2, 1)) if mesh_needs_transpose(var, mode_rz) else comp)
             if len(shp) == 3:
                 arrays.append(np.transpose(comp, _3d) if mesh_needs_transpose(var) else comp)
             elif len(shp) == 2:
@@ -553,11 +554,14 @@ class openPMDReader(VTKPythonAlgorithmBase):
         idx = self._timemap[data_time]
         itr = self._series.iterations[idx]
 
+        print(itr, itr.attributes, dir(itr))
+
         arrays = []
         narrays = self._arrayselection.GetNumberOfArrays()
         for i in range(narrays):
             if self._arrayselection.GetArraySetting(i):
                 name = self._arrayselection.GetArrayName(i)
+                print("Name : ", name)
                 if not "_lvl" in name:
                     arrays.append((name, self._find_array(itr, name)))
         shp = None
@@ -565,6 +569,7 @@ class openPMDReader(VTKPythonAlgorithmBase):
         theta_modes = None
         grid_offset = None
         for _, ary in arrays:
+            print("Looping over arrays :", ary, dir(ary)) 
             var = ary[0]
             for name, scalar in var.items():
                 shape = scalar.shape
