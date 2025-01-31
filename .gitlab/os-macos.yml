@@ -51,6 +51,7 @@
         - shell
         - xcode-16.1
         - nonconcurrent
+        - ilum
 
 ## macOS-specific scripts
 
