@@ -183,7 +183,7 @@ class openPMDReader(VTKPythonAlgorithmBase):
         TODO: remove this, duplicate of GetSpeciesSelection
         """
         return self._speciesselection
-    
+
     def SetNumThetas(self, thetas):
         if self._numthetas != thetas:
             self._numthetas = thetas
@@ -569,7 +569,7 @@ class openPMDReader(VTKPythonAlgorithmBase):
         theta_modes = None
         grid_offset = None
         for _, ary in arrays:
-            print("Looping over arrays :", ary, dir(ary)) 
+            print("Looping over arrays :", ary, dir(ary))
             var = ary[0]
             for name, scalar in var.items():
                 shape = scalar.shape
@@ -616,12 +616,12 @@ class openPMDReader(VTKPythonAlgorithmBase):
                 cyl_values = np.repeat(values[0, :, :][:, :, np.newaxis], nthetas, axis=2)
                 self._series.flush()
                 modes = int((theta_modes - 1) / 2)
-                for m in range( modes):
-                    ireal   = m*2 + 1
-                    iimg    = m*2 + 2
+                for m in range(1, modes + 1):
+                    ireal   = m*2 - 1
+                    iimg    = m*2
                     real    = values[ireal, :, :]
                     img     = values[iimg, : , :]
-                    cyl_values += real[:, :, np.newaxis] * np.cos(thetas) + img[:, :, np.newaxis] * np.sin(thetas)
+                    cyl_values += real[:, :, np.newaxis] * np.cos(m * thetas) + img[:, :, np.newaxis] * np.sin(m * thetas)
                 data.append((name, cyl_values))
 
             cyl_spacing = [spacing[0], spacing[1], thetas[1] - thetas[0]]
