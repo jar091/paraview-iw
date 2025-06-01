@@ -1117,10 +1117,8 @@ void pqRenderView::updateInteractionMode(pqOutputPort* opPort)
     .arg("comment", qPrintable(tr("changing interaction mode based on data extents")));
   if (is2DDataSet)
   {
-    // Update camera position
-    vtkSMPropertyHelper(this->getProxy(), "CameraFocalPoint").Set(focal, 3);
-    vtkSMPropertyHelper(this->getProxy(), "CameraPosition").Set(position, 3);
-    vtkSMPropertyHelper(this->getProxy(), "CameraViewUp").Set(viewUp, 3);
+    // reset camera
+    this->resetCamera();
 
     // Update the interaction
     vtkSMPropertyHelper(this->getProxy(), "InteractionMode")
