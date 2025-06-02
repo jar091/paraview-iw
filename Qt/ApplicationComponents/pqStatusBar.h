@@ -38,6 +38,7 @@ public Q_SLOTS: // NOLINT(readability-redundant-access-specifiers
 protected Q_SLOTS:
   void updateServerConfigInfo();
   void updateMemoryProgressBar();
+  void abort();
 
 protected: // NOLINT(readability-redundant-access-specifiers)
   vtkNew<vtkPVSystemConfigInformation> ServerConfigsInfo;
