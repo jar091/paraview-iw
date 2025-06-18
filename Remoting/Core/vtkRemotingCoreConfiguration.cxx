@@ -42,6 +42,14 @@ int ParseStereoType(const std::string& value)
   {
     return VTK_STEREO_INTERLACED;
   }
+  else if (value == "Left")
+  {
+    return VTK_STEREO_LEFT;
+  }
+  else if (value == "Right")
+  {
+    return VTK_STEREO_RIGHT;
+  }
   else if (value == "Dresden")
   {
     return VTK_STEREO_DRESDEN;
@@ -500,7 +508,7 @@ bool vtkRemotingCoreConfiguration::PopulateRenderingOptions(
   stereoGroup
     ->add_option("--stereo-type", this->StereoType,
       "Specify the stereo type to use. Possible values are 'Crystal Eyes', "
-      "'Red-Blue', 'Interlaced', 'Dresden', 'Anaglyph', 'Checkerboard', or "
+      "'Red-Blue', 'Interlaced', 'Left', 'Right', 'Dresden', 'Anaglyph', 'Checkerboard', or "
       "'SplitViewportHorizontal'.")
     ->needs("--stereo")
     ->transform([](const std::string& value) { return std::to_string(::ParseStereoType(value)); });
