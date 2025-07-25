@@ -11,23 +11,28 @@ def create_interactor_style():
 
 class DualTracker(PythonInteractorBase):
     def __init__(self):
-        pass
+        # Only update every skipCount events, per tracker role
+        # Increase to throttle rendering if performance is not
+        # satisfactory.
+        self.skipCount = 10
+        self.counters = [0, 0]
 
     def Initialize(self, vtkSelf):
         # Removes any previous role bindings so the state is clean.
         vtkSelf.ClearAllRoles()
 
         # add two trackers for orientation/position matrix events
+        vtkSelf.AddTrackerRole("ViewerZero")
         vtkSelf.AddTrackerRole("ViewerOne")
-        vtkSelf.AddTrackerRole("ViewerTwo")
 
     def HandleTracker(self, vtkSelf, role, sensor, matrix):
         rvProxy = GetActiveView()
 
-        if role == "ViewerOne":
-            rvProxy.SetPropertyWithName("ViewerId", 1)
-        elif role == "ViewerTwo":
-            rvProxy.SetPropertyWithName("ViewerId", 2)
+        viewer = 0 if role == "ViewerZero" else 1
+        self.counters[viewer] += 1
 
-        rvProxy.SetPropertyWithName("EyeTransformMatrix", matrix)
-        rvProxy.UpdateVTKObjects()
+        if self.counters[viewer] >= self.skipCount:
+            self.counters[viewer] = 0
+            rvProxy.SetPropertyWithName("ViewerId", viewer)
+            rvProxy.SetPropertyWithName("EyeTransformMatrix", matrix)
+            rvProxy.UpdateVTKObjects()
