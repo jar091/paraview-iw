@@ -761,6 +761,14 @@
         </Documentation>
       </IntVectorProperty>
 
+      <IntVectorProperty command="SetViewerId"
+                         default_values="-1"
+                         name="ViewerId"
+                         panel_visibility="never"
+                         number_of_elements="1">
+        <IntRangeDomain min="-1" name="range" />
+      </IntVectorProperty>
+
       <IntVectorProperty command="SetUseDepthPeeling"
                          default_values="1"
                          name="DepthPeeling"
@@ -1220,6 +1228,7 @@
           <Property name="CameraParallelScale" panel_visibility="never"/>
           <Property name="CameraParallelScaleInfo" panel_visibility="never"/>
           <Property name="EyeAngle" panel_visibility="never"/>
+          <Property name="EyeSeparation" panel_visibility="never"/>
           <Property name="EyeTransformMatrix" />
           <Property name="ModelTransformMatrix" />
         </ExposedProperties>

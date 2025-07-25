@@ -694,6 +694,7 @@ public:
    * Forward to 3D renderer.
    */
   vtkSetMacro(UseHiddenLineRemoval, bool);
+  virtual void SetViewerId(int val);
   virtual void SetUseDepthPeeling(int val);
   virtual void SetUseDepthPeelingForVolumes(bool val);
   virtual void SetMaximumNumberOfPeels(int val);

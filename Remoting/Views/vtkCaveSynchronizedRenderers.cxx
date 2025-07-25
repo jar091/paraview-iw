@@ -36,6 +36,7 @@ vtkCaveSynchronizedRenderers::vtkCaveSynchronizedRenderers()
   this->DisplayY[0] = 0.5;
   this->DisplayY[1] = 0.5;
   this->DisplayY[2] = -0.5;
+  this->ViewerId = -1;
 
   once = 1;
   this->SetParallelController(vtkMultiProcessController::GetGlobalController());
@@ -61,6 +62,8 @@ vtkCaveSynchronizedRenderers::vtkCaveSynchronizedRenderers()
       }
       if (displayConfig->GetHasCorners(rank))
       {
+        // std::cout << this->GetObjectDescription()
+        //           << " Defining display for " << displayConfig->GetName(rank) << std::endl;
         this->DefineDisplay(rank, displayConfig->GetLowerLeft(rank).GetData(),
           displayConfig->GetLowerRight(rank).GetData(),
           displayConfig->GetUpperRight(rank).GetData());
@@ -79,8 +82,31 @@ vtkCaveSynchronizedRenderers::~vtkCaveSynchronizedRenderers()
 //----------------------------------------------------------------------------
 void vtkCaveSynchronizedRenderers::HandleStartRender()
 {
+  std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::HandleStartRender()" << std::endl;
   this->ImageReductionFactor = 1;
   this->Superclass::HandleStartRender();
+
+  auto displayConfig = vtkRemotingCoreConfiguration::GetInstance()->GetDisplayConfiguration();
+  const auto rank = this->ParallelController ? this->ParallelController->GetLocalProcessId() : -1;
+
+  if (rank >= 0 && rank < this->NumberOfDisplays)
+  {
+    // I'm a slave, my job is to update the local renderer/camera with
+    // data sent from my master. I will decide whether I am actually
+    // supposed to do a render based on whether my local display config
+    // is the same as the renderers viewer id.
+    int displayVid = displayConfig->GetViewerId(rank);
+    int rendererVid = this->GetRenderer()->GetViewerId();
+    if (rendererVid >= 0 && displayVid >= 0 && displayVid != rendererVid)
+    {
+      std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::HandleStartRender() "
+                << " override: do not draw, my ViewerId: " << displayVid
+                << ", renderer ViewerId: " << rendererVid
+                << std::endl;
+      this->GetRenderer()->SetDraw(0);
+    }
+  }
+
   this->ComputeCamera(this->GetRenderer()->GetActiveCamera());
   this->GetRenderer()->ResetCameraClippingRange();
 }
@@ -88,11 +114,16 @@ void vtkCaveSynchronizedRenderers::HandleStartRender()
 //-----------------------------------------------------------------------------
 void vtkCaveSynchronizedRenderers::SetEyeSeparation(double eyeSeparation)
 {
+  std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::SetEyeSeparation("
+            << eyeSeparation << ")" << std::endl;
   this->EyeSeparation = eyeSeparation;
 }
 //-----------------------------------------------------------------------------
 void vtkCaveSynchronizedRenderers::SetNumberOfDisplays(int numberOfDisplays)
 {
+  std::cout << this->GetObjectDescription()
+            << " vtkCaveSynchronizedRenderers::SetNumberOfDisplays(" << numberOfDisplays << ")"
+            << std::endl;
   if (numberOfDisplays == this->NumberOfDisplays)
   {
     return;
@@ -143,6 +174,11 @@ void vtkCaveSynchronizedRenderers::SetNumberOfDisplays(int numberOfDisplays)
 void vtkCaveSynchronizedRenderers::DefineDisplay(
   int idx, double origin[3], double x[3], double y[3])
 {
+  std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::DefineDisplay("
+            << idx << ", origin: [" << origin[0] << ", " << origin[1] << ", " << origin[2] << "], "
+            << "x: [" << x[0] << ", " << x[1] << ", " << x[2] << "], "
+            << "y: [" << y[0] << ", " << y[1] << ", " << y[2]<< "]"
+            << std::endl;
   if (idx >= this->NumberOfDisplays)
   {
     vtkErrorMacro("idx is too high !");

@@ -107,6 +107,14 @@
         <DoubleRangeDomain min="0"
                            name="range" />
       </DoubleVectorProperty>
+      <DoubleVectorProperty command="SetEyeSeparation"
+                            default_values="0.065"
+                            ignore_synchronization="1"
+                            name="EyeSeparation"
+                            number_of_elements="1">
+        <DoubleRangeDomain min="0"
+                           name="range" />
+      </DoubleVectorProperty>
       <IntVectorProperty command="SetUseOffAxisProjection"
                          default_values="0"
                          name="EnableTracking"

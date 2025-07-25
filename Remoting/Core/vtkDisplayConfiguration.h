@@ -86,6 +86,7 @@ public:
    * front.
    */
   bool GetCoverable(int index) const;
+  int GetViewerId(int index) const;
   ///@}
 
   ///@{
@@ -113,6 +114,7 @@ private:
   bool Coverable = false;
   bool FullScreen = false;
   double EyeSeparation = 0.0;
+  int viewerId = -1;
 
   class vtkInternals;
   std::unique_ptr<vtkInternals> Internals;

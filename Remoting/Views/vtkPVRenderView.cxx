@@ -2808,6 +2808,11 @@ void vtkPVRenderView::SetGenericFilmicPresets(int type)
 //*****************************************************************
 // Forward to 3D renderer.
 //----------------------------------------------------------------------------
+void vtkPVRenderView::SetViewerId(int val)
+{
+  this->GetRenderer()->SetViewerId(val);
+}
+//----------------------------------------------------------------------------
 void vtkPVRenderView::SetUseDepthPeeling(int val)
 {
   this->GetRenderer()->SetUseDepthPeeling(val);
