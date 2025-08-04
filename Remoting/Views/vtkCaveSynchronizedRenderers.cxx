@@ -82,7 +82,7 @@ vtkCaveSynchronizedRenderers::~vtkCaveSynchronizedRenderers()
 //----------------------------------------------------------------------------
 void vtkCaveSynchronizedRenderers::HandleStartRender()
 {
-  std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::HandleStartRender()" << std::endl;
+  // std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::HandleStartRender()" << std::endl;
   this->ImageReductionFactor = 1;
   this->Superclass::HandleStartRender();
 
@@ -97,14 +97,16 @@ void vtkCaveSynchronizedRenderers::HandleStartRender()
     // is the same as the renderers viewer id.
     int displayVid = displayConfig->GetViewerId(rank);
     int rendererVid = this->GetRenderer()->GetViewerId();
+
+    std::cout << this->GetObjectDescription() << " my ViewerId: " << displayVid
+                << ", renderer ViewerId: " << rendererVid;
+
     if (rendererVid >= 0 && displayVid >= 0 && displayVid != rendererVid)
     {
-      std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::HandleStartRender() "
-                << " override: do not draw, my ViewerId: " << displayVid
-                << ", renderer ViewerId: " << rendererVid
-                << std::endl;
       this->GetRenderer()->SetDraw(0);
     }
+
+    std::cout << ", draw: " << this->GetRenderer()->GetDraw() << std::endl;
   }
 
   this->ComputeCamera(this->GetRenderer()->GetActiveCamera());

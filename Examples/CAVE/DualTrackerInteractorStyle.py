@@ -35,6 +35,7 @@ class DualTracker(PythonInteractorBase):
         if self.counters[counterIdx] >= self.skipCount:
             self.counters[counterIdx] = 0
             # ViewerId should match one of the "ViewerId" attributes in pvx file
+            print(f"    Updating eye matrix for viewer {viewer}")
             rvProxy.SetPropertyWithName("ViewerId", viewer)
             rvProxy.SetPropertyWithName("EyeTransformMatrix", matrix)
             rvProxy.UpdateVTKObjects()
