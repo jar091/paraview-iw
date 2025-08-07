@@ -4,6 +4,7 @@
 
 #include "vtkCamera.h"
 #include "vtkDisplayConfiguration.h"
+#include "vtkIndependentViewerCollection.h"
 #include "vtkMath.h"
 #include "vtkMultiProcessController.h"
 #include "vtkObjectFactory.h"
@@ -92,21 +93,29 @@ void vtkCaveSynchronizedRenderers::HandleStartRender()
   if (rank >= 0 && rank < this->NumberOfDisplays)
   {
     // I'm a slave, my job is to update the local renderer/camera with
-    // data sent from my master. I will decide whether I am actually
-    // supposed to do a render based on whether my local display config
-    // is the same as the renderers viewer id.
+    // data sent from my master. I will decide whether I should override
+    // the eye transform matrix already stored in my renderer's camera
+    // with one of the independent viewer transforms.
     int displayVid = displayConfig->GetViewerId(rank);
-    int rendererVid = this->GetRenderer()->GetViewerId();
+    vtkIndependentViewerCollection* viewers = this->IndependentViewers;
+    int numberOfViewers = viewers ? viewers->GetNumberOfIndependentViews() : 0;
 
-    std::cout << this->GetObjectDescription() << " my ViewerId: " << displayVid
-                << ", renderer ViewerId: " << rendererVid;
-
-    if (rendererVid >= 0 && displayVid >= 0 && displayVid != rendererVid)
+    if (numberOfViewers > 0 && displayVid >= 0 && displayVid < numberOfViewers)
     {
-      this->GetRenderer()->SetDraw(0);
+      std::cout << this->GetObjectDescription() << " my ViewerId: " << displayVid
+                << ", overriding camera EyeTransformMatrix" << std::endl;
+      // vtkCamera* cam = this->GetRenderer()->GetActiveCamera();
+      // vtkMatrix4x4* eyeMatrix = cam->GetEyeTransformMatrix();
+      // for (int i = 0; i < 4; ++i)
+      // {
+      //   for (int j = 0; j < 4; ++j)
+      //   {
+      //     eyeMatrix->SetElement(i, j, (*indyViewers)[displayVid][i * 4 + j]);
+      //     std::cout << eyeMatrix->GetElement(i, j) << " ";
+      //   }
+      // }
+      // std::cout << "]" << std::endl;
     }
-
-    std::cout << ", draw: " << this->GetRenderer()->GetDraw() << std::endl;
   }
 
   this->ComputeCamera(this->GetRenderer()->GetActiveCamera());

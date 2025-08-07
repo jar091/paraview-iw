@@ -1254,6 +1254,14 @@
         <BooleanDomain name="bool" />
         <Documentation>Enables/disables synchronizable actors (e.g. OpenGLAvatars).</Documentation>
       </IntVectorProperty>
+      <SubProxy>
+        <Proxy name="IndependentViewers"
+               proxygroup="viewers"
+               proxyname="IndependentViewerCollection"></Proxy>
+        <ExposedProperties>
+          <Property name="IndependentViews" panel_visibility="never"/>
+        </ExposedProperties>
+      </SubProxy>
       <IntVectorProperty command="SetParallelProjection"
                          default_values="0"
                          ignore_synchronization="1"

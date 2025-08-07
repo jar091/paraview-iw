@@ -48,6 +48,7 @@
 #include "vtkPVDataRepresentation.h"
 #include "vtkPVGridAxes3DActor.h"
 #include "vtkPVHardwareSelector.h"
+#include "vtkIndependentViewerCollection.h"
 #include "vtkPVInteractorStyle.h"
 #include "vtkPVLogger.h"
 #include "vtkPVMaterialLibrary.h"
@@ -567,6 +568,7 @@ vtkPVRenderView::vtkPVRenderView()
   this->SynchronizedRenderers = vtkPVSynchronizedRenderer::New();
   this->SynchronizedRenderers->Initialize(this->GetSession());
   this->SynchronizedRenderers->SetRenderer(this->RenderView->GetRenderer());
+  this->SynchronizedRenderers->SetIndependentViewers(this->ViewerCollection);
 
   // Add skybox actor.
   this->GetRenderer()->AddActor(this->Skybox);
@@ -700,6 +702,12 @@ void vtkPVRenderView::SetActiveCamera(vtkCamera* camera)
   {
     camera->SetParallelProjection(this->ParallelProjection);
   }
+}
+
+//----------------------------------------------------------------------------
+void vtkPVRenderView::SetIndependentViewers(vtkIndependentViewerCollection* viewers)
+{
+  this->ViewerCollection = viewers;
 }
 
 //----------------------------------------------------------------------------

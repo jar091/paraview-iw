@@ -22,6 +22,7 @@
 #include "vtkPVCAVEConfigInformation.h"
 #include "vtkPVDataInformation.h"
 #include "vtkPVEncodeSelectionForServer.h"
+#include "vtkIndependentViewerCollection.h"
 #include "vtkPVRenderView.h"
 #include "vtkPVRenderViewSettings.h"
 #include "vtkPVRenderingCapabilitiesInformation.h"
@@ -705,6 +706,10 @@ void vtkSMRenderViewProxy::CreateVTKObjects()
   rv->AddObserver(vtkCommand::SelectionChangedEvent, forwarder);
   rv->AddObserver(vtkCommand::ResetCameraEvent, forwarder);
   forwarder->Delete();
+
+  vtkIndependentViewerCollection* viewers = vtkIndependentViewerCollection::SafeDownCast(
+    this->GetSubProxy("IndependentViewers")->GetClientSideObject());
+  rv->SetIndependentViewers(viewers);
 
   // We'll do this for now. But we need to not do this here. I am leaning
   // towards not making stereo a command line option as mentioned by a very
