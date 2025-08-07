@@ -11,9 +11,7 @@ def create_interactor_style():
 
 class DualTracker(PythonInteractorBase):
     def __init__(self):
-        # Only update every skipCount events, per tracker role
-        # Increase to throttle rendering if performance is not
-        # satisfactory.
+        # self.viewerMatrices = [0] * 32
         self.viewer1Matrix = []
         self.viewer2Matrix = []
 
@@ -25,11 +23,10 @@ class DualTracker(PythonInteractorBase):
         vtkSelf.AddTrackerRole("Viewer1")
         vtkSelf.AddTrackerRole("Viewer2")
 
-    # def Update(self, vtkSelf):
-    #     rvProxy = GetActiveView()
-    #     bothViews = [*self.viewer1Matrix, *self.viewer2Matrix]
-    #     rvProxy.SetPropertyWithName("IndependentViewers", bothViews)
-    #     rvProxy.UpdateVTKObjects()
+    def Update(self, vtkSelf):
+        rvProxy = GetActiveView()
+        bothViews = [*self.viewer1Matrix, *self.viewer2Matrix]
+        rvProxy.SetPropertyWithName("IndependentViews", bothViews)
 
     def HandleTracker(self, vtkSelf, role, sensor, matrix):
         if role == "Viewer1":
@@ -38,8 +35,3 @@ class DualTracker(PythonInteractorBase):
         elif role == "Viewer2":
             print("HandleTracker() - Viewer2")
             self.viewer2Matrix = [elt for elt in matrix]
-
-        rvProxy = GetActiveView()
-        bothViews = [*self.viewer1Matrix, *self.viewer2Matrix]
-        rvProxy.SetPropertyWithName("IndependentViewers", bothViews)
-        rvProxy.UpdateVTKObjects()

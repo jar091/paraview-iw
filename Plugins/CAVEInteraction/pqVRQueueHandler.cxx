@@ -140,7 +140,7 @@ void pqVRQueueHandler::processEvents()
     vtkVREvent event = events.front(); /* get first event on the queue */
     events.pop();
 
-    std::cout << "  type: " << event.eventType << ", name: " << event.name << std::endl;
+    // std::cout << "  type: " << event.eventType << ", name: " << event.name << std::endl;
 
   // {
   //   vtkVREvent event;
