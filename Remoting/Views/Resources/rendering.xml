@@ -818,5 +818,22 @@
     </MaterialLibraryProxy>
   </ProxyGroup>
 
+  <ProxyGroup name="viewers">
+    <Proxy class="vtkIndependentViewerCollection"
+           name="IndependentViewerCollection"
+           processes="client">
+      <DoubleVectorProperty command="SetIndependentView"
+                            default_values="none"
+                            label="IndependentViews"
+                            name="IndependentViews"
+                            number_of_elements_per_command="16"
+                            repeat_command="1"
+                            immediate_update="1"
+                            is_internal="1"
+                            set_number_command="SetNumberOfIndependentViews"
+                            use_index="1">
+      </DoubleVectorProperty>
+    </Proxy>
+  </ProxyGroup>
 
 </ServerManagerConfiguration>

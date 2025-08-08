@@ -21,6 +21,7 @@ public:
     std::string Environment;
     bool HasCorners = false;
     bool Coverable = false;
+    int ViewerId = -1;
 
     void Print(ostream& os, vtkIndent indent) const
     {
@@ -128,6 +129,14 @@ bool vtkDisplayConfiguration::GetCoverable(int index) const
 }
 
 //----------------------------------------------------------------------------
+int vtkDisplayConfiguration::GetViewerId(int index) const
+{
+  const auto& internals = (*this->Internals);
+  auto& config = internals.Displays.at(index);
+  return config.ViewerId;
+}
+
+//----------------------------------------------------------------------------
 vtkTuple<double, 3> vtkDisplayConfiguration::GetLowerLeft(int index) const
 {
   const auto& internals = (*this->Internals);
@@ -204,6 +213,7 @@ bool vtkDisplayConfiguration::LoadPVX(const char* fname)
       display.attribute("LowerRight").as_string(), display.attribute("UpperRight").as_string());
 
     info.Coverable = display.attribute("Coverable").as_bool();
+    info.ViewerId = display.attribute("ViewerId").as_int();
 
     internals.Displays.push_back(std::move(info));
   }

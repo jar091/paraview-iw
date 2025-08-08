@@ -18,6 +18,7 @@
 #include "vtkDataRepresentation.h"
 #include "vtkFXAAOptions.h"
 #include "vtkFloatArray.h"
+#include "vtkIndependentViewerCollection.h"
 #include "vtkInformation.h"
 #include "vtkInformationDoubleKey.h"
 #include "vtkInformationDoubleVectorKey.h"
@@ -546,6 +547,12 @@ vtkPVRenderView::vtkPVRenderView()
   this->SynchronizedRenderers->Initialize(this->GetSession());
   this->SynchronizedRenderers->SetRenderer(this->RenderView->GetRenderer());
 
+  // The render view on every process needs an instance of the independent viewer
+  // collection, shared between any instances of synchronized renderers, same as
+  // is done with the renderer.
+  this->ViewerCollection = vtkSmartPointer<vtkIndependentViewerCollection>::New();
+  this->SynchronizedRenderers->SetIndependentViewers(this->ViewerCollection.Get());
+
   // Add skybox actor.
   this->GetRenderer()->AddActor(this->Skybox);
   this->Skybox->GammaCorrectOn();
@@ -678,6 +685,13 @@ void vtkPVRenderView::SetActiveCamera(vtkCamera* camera)
   {
     camera->SetParallelProjection(this->ParallelProjection);
   }
+}
+
+//----------------------------------------------------------------------------
+void vtkPVRenderView::SetIndependentViewers(vtkIndependentViewerCollection* viewers)
+{
+  this->ViewerCollection = viewers;
+  this->SynchronizedRenderers->SetIndependentViewers(this->ViewerCollection.Get());
 }
 
 //----------------------------------------------------------------------------
