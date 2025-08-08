@@ -709,6 +709,15 @@ void vtkSMRenderViewProxy::CreateVTKObjects()
 
   vtkIndependentViewerCollection* viewers = vtkIndependentViewerCollection::SafeDownCast(
     this->GetSubProxy("IndependentViewers")->GetClientSideObject());
+  std::cout << this->GetObjectDescription() << "::CreateVTKObjects()" << std::endl;
+  if (viewers)
+  {
+    std::cout << "  Got a viewer collection: " << viewers->GetObjectDescription() << std::endl;
+  }
+  else
+  {
+    std::cout << "  No viewer collection?" << std::endl;
+  }
   rv->SetIndependentViewers(viewers);
 
   // We'll do this for now. But we need to not do this here. I am leaning

@@ -415,13 +415,21 @@ void vtkPVSynchronizedRenderer::SetRenderer(vtkRenderer* ren)
 //----------------------------------------------------------------------------
 void vtkPVSynchronizedRenderer::SetIndependentViewers(vtkIndependentViewerCollection* viewers)
 {
-  if (this->ParallelSynchronizer)
+  std::cout << this->GetObjectDescription() << "::SetIndependentViewers("
+            << (viewers != nullptr ? viewers->GetObjectDescription() : "nullptr")
+            << ")" << std::endl;
+  if (viewers != nullptr)
   {
-    this->ParallelSynchronizer->SetIndependentViewers(viewers);
-  }
-  if (this->CSSynchronizer)
-  {
-    this->CSSynchronizer->SetIndependentViewers(viewers);
+    if (this->ParallelSynchronizer)
+    {
+      std::cout << "  set on ParallelSynchronizer" << std::endl;
+      this->ParallelSynchronizer->SetIndependentViewers(viewers);
+    }
+    if (this->CSSynchronizer)
+    {
+      std::cout << "  set on CSSynchronizer" << std::endl;
+      this->CSSynchronizer->SetIndependentViewers(viewers);
+    }
   }
 }
 

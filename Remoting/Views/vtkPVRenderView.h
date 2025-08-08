@@ -1271,7 +1271,7 @@ protected:
   vtkSmartPointer<vtkPolarAxesActor2D> PolarAxesActor;
   vtkNew<vtkSkybox> Skybox;
   vtkNew<vtkCameraOrientationWidget> CameraOrientationWidget;
-  vtkIndependentViewerCollection* ViewerCollection;
+  vtkSmartPointer<vtkIndependentViewerCollection> ViewerCollection;
 
   int StillRenderImageReductionFactor;
   int InteractiveRenderImageReductionFactor;

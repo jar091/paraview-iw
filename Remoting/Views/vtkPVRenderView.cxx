@@ -568,7 +568,9 @@ vtkPVRenderView::vtkPVRenderView()
   this->SynchronizedRenderers = vtkPVSynchronizedRenderer::New();
   this->SynchronizedRenderers->Initialize(this->GetSession());
   this->SynchronizedRenderers->SetRenderer(this->RenderView->GetRenderer());
-  this->SynchronizedRenderers->SetIndependentViewers(this->ViewerCollection);
+
+  this->ViewerCollection = vtkSmartPointer<vtkIndependentViewerCollection>::New();
+  this->SynchronizedRenderers->SetIndependentViewers(this->ViewerCollection.Get());
 
   // Add skybox actor.
   this->GetRenderer()->AddActor(this->Skybox);
@@ -707,7 +709,11 @@ void vtkPVRenderView::SetActiveCamera(vtkCamera* camera)
 //----------------------------------------------------------------------------
 void vtkPVRenderView::SetIndependentViewers(vtkIndependentViewerCollection* viewers)
 {
+  std::cout << this->GetObjectDescription() << "::SetIndependentViewers("
+            << (viewers != nullptr ? viewers->GetObjectDescription() : "nullptr")
+            << ")" << std::endl;
   this->ViewerCollection = viewers;
+  this->SynchronizedRenderers->SetIndependentViewers(this->ViewerCollection.Get());
 }
 
 //----------------------------------------------------------------------------

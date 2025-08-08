@@ -102,18 +102,20 @@ void vtkCaveSynchronizedRenderers::HandleStartRender()
 
     if (numberOfViewers > 0 && displayVid >= 0 && displayVid < numberOfViewers)
     {
-      std::cout << this->GetObjectDescription() << " my ViewerId: " << displayVid
-                << ", overriding camera EyeTransformMatrix" << std::endl;
-      // vtkCamera* cam = this->GetRenderer()->GetActiveCamera();
-      // vtkMatrix4x4* eyeMatrix = cam->GetEyeTransformMatrix();
-      // for (int i = 0; i < 4; ++i)
-      // {
-      //   for (int j = 0; j < 4; ++j)
-      //   {
-      //     eyeMatrix->SetElement(i, j, (*indyViewers)[displayVid][i * 4 + j]);
-      //     std::cout << eyeMatrix->GetElement(i, j) << " ";
-      //   }
-      // }
+      // std::cout << this->GetObjectDescription() << " my ViewerId: " << displayVid
+      //           << ", overriding camera EyeTransformMatrix: [";
+      std::vector<double> values;
+      viewers->GetIndependentView(displayVid, values);
+      vtkCamera* cam = this->GetRenderer()->GetActiveCamera();
+      vtkMatrix4x4* eyeMatrix = cam->GetEyeTransformMatrix();
+      for (int i = 0; i < 4; ++i)
+      {
+        for (int j = 0; j < 4; ++j)
+        {
+          eyeMatrix->SetElement(i, j, values[i * 4 + j]);
+          // std::cout << eyeMatrix->GetElement(i, j) << " ";
+        }
+      }
       // std::cout << "]" << std::endl;
     }
   }
