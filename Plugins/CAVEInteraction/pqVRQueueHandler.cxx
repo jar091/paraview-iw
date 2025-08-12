@@ -155,10 +155,7 @@ void pqVRQueueHandler::processEvents()
        (style = vtkSMVRInteractorStyleProxy::SafeDownCast(
           this->Internals->Styles->GetNextItemAsObject()));)
   {
-    if (style->Update())
-    {
-      break;
-    }
+    style->Update();
   }
 
   this->render();

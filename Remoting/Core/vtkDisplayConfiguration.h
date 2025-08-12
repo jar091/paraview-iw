@@ -60,6 +60,7 @@ public:
   vtkTuple<double, 3> GetUpperRight(int index) const;
   bool GetHasCorners(int index) const;
   bool GetCoverable(int index) const;
+  int GetViewerId(int index) const;
   ///@}
 
   /**
@@ -79,6 +80,7 @@ private:
   bool Coverable = false;
   bool FullScreen = false;
   double EyeSeparation = 0.0;
+  int viewerId = -1;
 
   class vtkInternals;
   std::unique_ptr<vtkInternals> Internals;

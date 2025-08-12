@@ -61,6 +61,14 @@ public:
 
   ///@{
   /**
+   * Overridden to allow custom python interactors to defer expensive
+   * operations until just before rendering.
+   */
+  bool Update() override;
+  ///@}
+
+  ///@{
+  /**
    * Overridden to support retrieving the user-selected FileName and
    * using it to read the python file.
    */
