@@ -940,6 +940,9 @@
       <PropertyGroup label="Distance" panel_widget="InteractiveLine">
         <Property function="Point1WorldPosition" name="Point1" />
         <Property function="Point2WorldPosition" name="Point2" />
+        <Hints>
+          <RepositionToView/>
+        </Hints>
       </PropertyGroup>
       <Hints>
         <Representation view="RenderView" type="RulerSourceRepresentation" />
