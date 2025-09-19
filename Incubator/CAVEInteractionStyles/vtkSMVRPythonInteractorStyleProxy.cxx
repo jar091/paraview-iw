@@ -84,6 +84,23 @@ vtkSMVRPythonInteractorStyleProxy::~vtkSMVRPythonInteractorStyleProxy()
 }
 
 // ----------------------------------------------------------------------------
+void vtkSMVRPythonInteractorStyleProxy::OnUnload()
+{
+#if vtkSMVRPythonInteractorStyleProxy_WITH_PYTHON
+  vtkPythonScopeGilEnsurer gilEnsurer;
+
+  if (this->Internals->PythonObject)
+  {
+    vtkSmartPyObject fname(PyUnicode_FromString("OnUnload"));
+    vtkSmartPyObject vtkself(vtkPythonUtil::GetObjectFromPointer(this));
+    PyObject_CallMethodObjArgs(this->Internals->PythonObject.GetPointer(), fname.GetPointer(),
+      vtkself.GetPointer(), nullptr);
+    CheckAndFlushPythonErrors();
+  }
+#endif
+}
+
+// ----------------------------------------------------------------------------
 bool vtkSMVRPythonInteractorStyleProxy::ReadPythonFile(const char* path, std::string& contents)
 {
   std::string line;

@@ -35,3 +35,8 @@ class DualTracker(PythonInteractorBase):
         elif role == "Viewer2":
             print("HandleTracker() - Viewer2")
             self.viewer2Matrix = [elt for elt in matrix]
+
+    def OnUnload(self, vtkSelf):
+        print("Python cleaning up independent views!")
+        rvProxy = GetActiveView()
+        rvProxy.SetPropertyWithName("IndependentViews", [])

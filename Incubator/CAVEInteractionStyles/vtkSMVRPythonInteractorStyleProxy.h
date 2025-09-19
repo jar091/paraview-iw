@@ -76,6 +76,13 @@ public:
 
   ///@{
   /**
+   * Overridden to give python classes a chance to clean up
+   */
+  void OnUnload() override;
+  ///@}
+
+  ///@{
+  /**
    * Overridden to support retrieving the user-selected FileName and
    * using it to read the python file.
    */

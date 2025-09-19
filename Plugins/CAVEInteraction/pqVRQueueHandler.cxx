@@ -84,6 +84,7 @@ void pqVRQueueHandler::add(vtkSMVRInteractorStyleProxy* style)
 //----------------------------------------------------------------------------
 void pqVRQueueHandler::remove(vtkSMVRInteractorStyleProxy* style)
 {
+  style->OnUnload();
   this->Internals->Styles->RemoveItem(style);
   Q_EMIT stylesChanged();
 }

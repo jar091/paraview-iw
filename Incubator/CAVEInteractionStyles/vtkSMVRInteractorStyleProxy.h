@@ -78,6 +78,10 @@ public:
   void GetTrackerRoles(vtkStringList*);
 
   // Description:
+  // Method will be called when interactor style is removed from interactions
+  virtual void OnUnload() {};
+
+  // Description:
   // Get the number of roles defined for each output type.
   int GetNumberOfValuatorRoles();
   int GetNumberOfButtonRoles();
