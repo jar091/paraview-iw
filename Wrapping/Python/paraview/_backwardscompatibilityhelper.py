@@ -1324,29 +1324,31 @@ def get_deprecated_proxies(proxiesNS):
     proxies[proxiesNS.sources] = []
     proxies[proxiesNS.filters] = []
 
+    # proxies deprecated in 5. 13 and their substitutes
     if compatibility_version <= (5, 13):
-        proxies[proxiesNS.filters] += [("GhostCellsGenerator", "GhostCells")]
-        proxies[proxiesNS.filters] += [("AddFieldArrays", "FieldArraysFromFile")]
-        proxies[proxiesNS.filters] += [("AppendArcLength", "PolylineLength")]
-        proxies[proxiesNS.filters] += [("AppendLocationAttributes", "Coordinates")]
-        proxies[proxiesNS.filters] += [("BlockScalars", "BlockIds")]
-        proxies[proxiesNS.filters] += [("ComputeConnectedSurfaceProperties", "ConnectedSurfaceProperties")]
-        proxies[proxiesNS.filters] += [("GenerateGlobalIds", "GlobalPointAndCellIds")]
-        proxies[proxiesNS.filters] += [("GenerateIds", "PointAndCellIds")]
-        proxies[proxiesNS.filters] += [("GenerateProcessIds", "ProcessIds")]
-        proxies[proxiesNS.filters] += [("GenerateSpatioTemporalHarmonics", "SpatioTemporalHarmonics")]
-        proxies[proxiesNS.filters] += [("GenerateSurfaceNormals", "SurfaceNormals")]
-        proxies[proxiesNS.filters] += [("GenerateSurfaceTangents", "SurfaceTangents")]
-        proxies[proxiesNS.filters] += [("LevelScalarsOverlappingAMR", "OverlappingAMRLevelIds")]
+        proxies[proxiesNS.filters] += [("GhostCellsGenerator", "GhostCells"),
+            ("AddFieldArrays", "FieldArraysFromFile"),
+            ("AppendArcLength", "PolylineLength"),
+            ("AppendLocationAttributes", "Coordinates"),
+            ("BlockScalars", "BlockIds"),
+            ("ComputeConnectedSurfaceProperties", "ConnectedSurfaceProperties"),
+            ("GenerateGlobalIds", "GlobalPointAndCellIds"),
+            ("GenerateIds", "PointAndCellIds"),
+            ("GenerateProcessIds", "ProcessIds"),
+            ("GenerateSpatioTemporalHarmonics", "SpatioTemporalHarmonics"),
+            ("GenerateSurfaceNormals", "SurfaceNormals"),
+            ("GenerateSurfaceTangents", "SurfaceTangents"),
+            ("LevelScalarsOverlappingAMR", "OverlappingAMRLevelIds")]
 
+    # proxies deprecated in 6.0 and their subsitutes
     if compatibility_version <= (6, 0):
-        proxies[proxiesNS.filters] += [("HyperTreeGridCellCenters", "CellCenters")]
-        proxies[proxiesNS.filters] += [("HyperTreeGridFeatureEdgesFilter", "FeatureEdges")]
-        proxies[proxiesNS.filters] += [("HyperTreeGridGhostCellsGenerator", "GhostCells")]
-        proxies[proxiesNS.filters] += [("HyperTreeGridAxisReflection", "AxisAlignedReflectionFilter")]
-        proxies[proxiesNS.filters] += [("ProcessIdScalars", "ProcessIds")]
-        proxies[proxiesNS.filters] += [("Reflect", "AxisAlignedReflectionFilter")]
-        proxies[proxiesNS.filters] += [("HyperTreeGridVisibleLeavesSize", "HyperTreeGridGenerateFields")]
+        proxies[proxiesNS.filters] += [("HyperTreeGridCellCenters", "CellCenters"),
+            ("HyperTreeGridFeatureEdgesFilter", "FeatureEdges"),
+            ("HyperTreeGridGhostCellsGenerator", "GhostCells"),
+            ("HyperTreeGridAxisReflection", "AxisAlignedReflectionFilter"),
+            ("ProcessIdScalars", "ProcessIds"),
+            ("Reflect", "AxisAlignedReflectionFilter"),
+            ("HyperTreeGridVisibleLeavesSize", "HyperTreeGridGenerateFields")]
 
     return proxies
 
