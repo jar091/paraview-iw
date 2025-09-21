@@ -15,10 +15,9 @@ is removed, old scripts using it will fail with `AttributeError`.
 When everything else fails, `NotSupportedException` is thrown.
 See `setattr` and `getattr` methods.
 
-Each compatibility code is called depending on the current version
-and on the compatibility version asked by the script.
-Compatibility version should be specified before importing `simple` module.
-For instance:
+Backwards Compatibility code is called depending on the current version
+of ParaView and on the compatibility version requested by the script.
+For example, specifying the compatibility version as follows:
 
 .. code:: python
 
@@ -27,8 +26,10 @@ For instance:
     paraview.compatibility.minor=11
     from paraview.simple import *
 
-Will create fallback proxies and properties for deprecation done since 5.11
-and will fail for object deprecated before 5.11.
+will create fallback proxies and properties for deprecation done since 5.11
+and will fail for proxies deprecated before 5.11. The compatibility version
+can be set at any time, but it is recommended to set it before importing
+the `paraview.simple` module.
 """
 
 import paraview
@@ -48,6 +49,7 @@ def get_paraview_compatibility_version():
     version is set, it also checks if the compatibility version is greater or
     less than the current version and prints a warning.
     """
+    import paraview
     compatibility_version = paraview.compatibility.GetVersion()
     current_version = (sm.vtkSMProxyManager.GetVersionMajor(), sm.vtkSMProxyManager.GetVersionMinor())
     # Check if compatibility version is set.
@@ -60,6 +62,12 @@ def get_paraview_compatibility_version():
             "Compatibility version is set to %s while current version is %s. Executing with backwards compatibility "
             "mode enabled." % (compatibility_version, current_version))
         _Cache.LastCompatibilityVersion = compatibility_version
+        try:
+            import paraview.simple
+            paraview.simple._extend_simple(globals())
+        except Exception:
+            # paraview.simple may not be imported yet.
+            pass
     elif compatibility_version > current_version and (
             _Cache.LastCompatibilityVersion is None or _Cache.LastCompatibilityVersion != compatibility_version):
         paraview.print_warning(
