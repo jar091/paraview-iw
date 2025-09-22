@@ -1309,7 +1309,17 @@ def GetProxy(module, key, **kwargs):
             reader.Createcelltopointfiltereddata = 0
             return reader
 
-    # deprecation case
+    # deprecation cases
+    if type(key) == str and hasattr(paraview.simple, key):
+        # The proxy in paraview.simple may be a deprecated version imported after
+        # a statement like `from paraview.simple import *`, so check if we need to
+        # replace the key with the deprecated proxy's key.
+        new_proxy = builtins.getattr(paraview.simple, key)
+        if hasattr(new_proxy, "__paraview_create_object_key"):
+            new_key = builtins.getattr(paraview.simple, key).__paraview_create_object_key
+            if new_key != key and type(new_key) == tuple and len(new_key) == 2:
+                key = new_key
+
     if type(key) == tuple and len(key) == 2:
         proxy = builtins.getattr(module, key[1])(**kwargs)
 
