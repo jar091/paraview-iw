@@ -110,11 +110,11 @@ private:
   vtkDisplayConfiguration(const vtkDisplayConfiguration&) = delete;
   void operator=(const vtkDisplayConfiguration&) = delete;
 
-  bool ShowBorders = false;
-  bool Coverable = false;
-  bool FullScreen = false;
-  double EyeSeparation = 0.0;
-  int viewerId = -1;
+  bool ShowBorders;
+  bool Coverable;
+  bool FullScreen;
+  double EyeSeparation;
+  int viewerId;
 
   class vtkInternals;
   std::unique_ptr<vtkInternals> Internals;

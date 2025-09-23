@@ -10,6 +10,12 @@
 #include <vector>
 #include <vtk_pugixml.h>
 
+namespace
+{
+  // Default eye separation to match the proxy property definition default
+  static constexpr double DEFAULT_EYE_SEPARATION = 0.065;
+}
+
 class vtkDisplayConfiguration::vtkInternals
 {
 public:
@@ -91,6 +97,11 @@ vtkStandardNewMacro(vtkDisplayConfiguration);
 vtkDisplayConfiguration::vtkDisplayConfiguration()
   : Internals(new vtkDisplayConfiguration::vtkInternals())
 {
+  ShowBorders = false;
+  Coverable = false;
+  FullScreen = false;
+  EyeSeparation = DEFAULT_EYE_SEPARATION;
+  viewerId = -1;
 }
 
 //----------------------------------------------------------------------------
@@ -222,7 +233,8 @@ bool vtkDisplayConfiguration::LoadPVX(const char* fname)
     this->FullScreen = fullscreen.attribute("Value").as_bool(false);
   }
 
-  this->EyeSeparation = process.child("EyeSeparation").attribute("Value").as_double(0.0);
+  this->EyeSeparation = process.child("EyeSeparation").attribute("Value")
+    .as_double(DEFAULT_EYE_SEPARATION);
 
   auto& internals = (*this->Internals);
   internals.Displays.clear();

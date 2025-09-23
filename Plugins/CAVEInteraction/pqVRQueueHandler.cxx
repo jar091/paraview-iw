@@ -133,19 +133,11 @@ void pqVRQueueHandler::processEvents()
   std::queue<vtkVREvent> events;
   this->Internals->Queue->TryDequeue(events);
 
-  std::cout << "pqVRQueueHandler::processEvents()" << std::endl;
-
   // Loop through the event queue and pass events to InteractorStyles
   while (!events.empty())
   {
     vtkVREvent event = events.front(); /* get first event on the queue */
     events.pop();
-
-    // std::cout << "  type: " << event.eventType << ", name: " << event.name << std::endl;
-
-  // {
-  //   vtkVREvent event;
-  //   this->Internals->Queue->TryDequeue(event);
 
     vtkSMVRInteractorStyleProxy* style;
     for (this->Internals->Styles->InitTraversal();
@@ -183,7 +175,6 @@ void pqVRQueueHandler::render()
     proxy = vtkSMRenderViewProxy::SafeDownCast(view->getViewProxy());
     if (proxy)
     {
-      std::cout << "proxy->StillRender()" << std::endl;
       proxy->StillRender();
     }
   }
