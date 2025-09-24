@@ -36,8 +36,13 @@ public:
   void PrintSelf(ostream& os, vtkIndent indent) override;
   int GetControlledPropertySize() override { return 16; }
 
+  void SetEyeSeparation(double separation);
+  double GetEyeSeparation();
+
   // Overridden to defer expensive calculations and update vtk objects
   bool Update() override;
+
+  void UpdateVTKObjects() override;
 
 protected:
   vtkSMVRTrackStyleProxy();
@@ -49,6 +54,7 @@ private:
   void operator=(const vtkSMVRTrackStyleProxy&) = delete;         // Not implemented.
 
   vtkNew<vtkMatrix4x4> TrackerMatrix;
+  double EyeSeparation;
 };
 
 #endif // vtkSMVRTrackStyleProxy_h
