@@ -24,17 +24,24 @@ vtkSMVRTrackStyleProxy::vtkSMVRTrackStyleProxy()
   : Superclass()
 {
   this->AddTrackerRole("Tracker");
+  this->EyeSeparation = 0.065;
+}
 
-  vtkSMRenderViewProxy* proxy = this->GetActiveViewProxy();
-  if (proxy)
+// ----------------------------------------------------------------------------
+void vtkSMVRTrackStyleProxy::SetControlledProxy(vtkSMProxy* proxy)
+{
+  this->Superclass::SetControlledProxy(proxy);
+
+  // The render view proxy exposes methods that retrieve the display configuration
+  // from the server (initialized from pvx). Query that here to get the initial
+  // value to set on the property.
+  vtkSMRenderViewProxy* rvProxy = vtkSMRenderViewProxy::SafeDownCast(proxy);
+  if (rvProxy)
   {
-    vtkSMPropertyHelper(proxy, "EyeSeparation").Get(&(this->EyeSeparation), 1);
-    std::cout << "Got the initial property from the proxy: " << this->EyeSeparation << std::endl;
-  }
-  else
-  {
-    std::cout << "Grrrrr, must be too early to get the active view proxy?" << std::endl;
-    this->EyeSeparation = 0.065;
+    vtkSMPropertyHelper(rvProxy, "EyeSeparation").Get(&(this->EyeSeparation), 1);
+    vtkSMDoubleVectorProperty* dvp;
+    dvp = vtkSMDoubleVectorProperty::SafeDownCast(this->GetProperty("EyeSeparation"));
+    dvp->SetElement(0, this->EyeSeparation);
   }
 }
 
@@ -62,23 +69,22 @@ bool vtkSMVRTrackStyleProxy::Update()
 // ----------------------------------------------------------------------------
 void vtkSMVRTrackStyleProxy::UpdateVTKObjects()
 {
-  std::cout << this->GetObjectDescription() << " -> UpdateVTKObjects()" << std::endl;
-
+  // Because vtkSMVRTrackStyleProxy doesn't hold a VTKObject(), the "command" attribute
+  // will never get called, but UpdateVTKObjects() will get called whenever any
+  // property changes, so we override it here to manually query any property values
+  // of interest and apply them where needed.
   vtkSMDoubleVectorProperty* dvp;
   dvp = vtkSMDoubleVectorProperty::SafeDownCast(this->GetProperty("EyeSeparation"));
   double value = dvp->GetElement(0);
   this->EyeSeparation = value;
 
-  std::cout << this->GetObjectDescription() << " -> UpdateVTKObjects()"
-            << ", EyeSeparation = " << this->EyeSeparation << std::endl;
-
   vtkSMRenderViewProxy* proxy = vtkSMRenderViewProxy::SafeDownCast(this->ControlledProxy);
   if (proxy)
   {
-    std::cout << "    Setting it for real" << std::endl;
-    vtkSMPropertyHelper(this->ControlledProxy, "EyeSeparation")
-      .Set(&(this->EyeSeparation), 1);
+    vtkSMPropertyHelper(this->ControlledProxy, "EyeSeparation").Set(&(this->EyeSeparation), 1);
   }
+
+  this->Superclass::UpdateVTKObjects();
 }
 
 // ----------------------------------------------------------------------------
@@ -90,21 +96,4 @@ void vtkSMVRTrackStyleProxy::HandleTracker(const vtkVREvent& event)
   {
     this->TrackerMatrix->DeepCopy(event.data.tracker.matrix);
   }
-}
-
-// ----------------------------------------------------------------------------
-void vtkSMVRTrackStyleProxy::SetEyeSeparation(double separation)
-{
-  std::cout << this->GetObjectDescription() << "SetEyeSeparation(" << separation
-            << ")" << std::endl;
-  this->EyeSeparation = separation;
-  vtkSMPropertyHelper(this->ControlledProxy, "EyeSeparation")
-      .Set(&(this->EyeSeparation), 1);
-}
-
-// ----------------------------------------------------------------------------
-double vtkSMVRTrackStyleProxy::GetEyeSeparation()
-{
-  std::cout << this->GetObjectDescription() << " -> GetEyeSeparation()" << std::endl;
-  return this->EyeSeparation;
 }

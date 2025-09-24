@@ -35,13 +35,13 @@ public:
   vtkTypeMacro(vtkSMVRTrackStyleProxy, vtkSMVRInteractorStyleProxy);
   void PrintSelf(ostream& os, vtkIndent indent) override;
   int GetControlledPropertySize() override { return 16; }
-
-  void SetEyeSeparation(double separation);
-  double GetEyeSeparation();
+  void SetControlledProxy(vtkSMProxy*) override;
 
   // Overridden to defer expensive calculations and update vtk objects
   bool Update() override;
 
+  // Overridden to query EyeSeparation property value and apply it to the
+  // currently controlled proxy.
   void UpdateVTKObjects() override;
 
 protected:

@@ -293,7 +293,9 @@ public:
   int GetNumberOfDisplays();
 
   /**
-   * @brief Get the remotely configured eye separation.
+   * @brief Get the remotely configured eye separation. This always returns the
+   * original value specified in the pvx file, even if a change on the client has
+   * caused the value to change on the servers.
    *
    * @return int
    */
