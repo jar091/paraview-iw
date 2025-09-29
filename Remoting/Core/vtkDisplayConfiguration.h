@@ -86,7 +86,6 @@ public:
    * front.
    */
   bool GetCoverable(int index) const;
-  int GetViewerId(int index) const;
   ///@}
 
   ///@{
@@ -96,6 +95,12 @@ public:
    */
   bool GetShow2DOverlays(int index) const;
   ///@}
+
+  int GetViewerId(int index) const;
+
+  int GetNumberOfViewers() const;
+  int GetId(int viewerIndex) const;
+  double GetEyeSeparation(int viewerIndex) const;
 
   /**
    * Parses a PVX file to load display configuration information.
@@ -114,7 +119,6 @@ private:
   bool Coverable;
   bool FullScreen;
   double EyeSeparation;
-  int viewerId;
 
   class vtkInternals;
   std::unique_ptr<vtkInternals> Internals;

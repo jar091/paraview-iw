@@ -89,7 +89,14 @@ public:
     }
   };
 
+  struct IndependentViewer
+  {
+    int ViewerId;
+    double EyeSeparation;
+  };
+
   std::vector<Item> Displays;
+  std::vector<IndependentViewer> Viewers;
 };
 
 vtkStandardNewMacro(vtkDisplayConfiguration);
@@ -101,7 +108,6 @@ vtkDisplayConfiguration::vtkDisplayConfiguration()
   Coverable = false;
   FullScreen = false;
   EyeSeparation = DEFAULT_EYE_SEPARATION;
-  viewerId = -1;
 }
 
 //----------------------------------------------------------------------------
@@ -187,6 +193,29 @@ vtkTuple<double, 3> vtkDisplayConfiguration::GetUpperRight(int index) const
 }
 
 //----------------------------------------------------------------------------
+int vtkDisplayConfiguration::GetNumberOfViewers()
+{
+  const auto& internals = (*this->Internals);
+  return static_cast<int>(internals.Viewers.size());
+}
+
+//----------------------------------------------------------------------------
+int vtkDisplayConfiguration::GetId(int viewerIndex)
+{
+  const auto& internals = (*this->Internals);
+  auto& viewerConfig = internals.Viewers.at(index);
+  return viewerConfig.ViewerId;
+}
+
+//----------------------------------------------------------------------------
+double vtkDisplayConfiguration::GetEyeSeparation(int viewerId)
+{
+  const auto& internals = (*this->Internals);
+  auto& viewerConfig = internals.Viewers.at(index);
+  return viewerConfig.EyeSeparation;
+}
+
+//----------------------------------------------------------------------------
 bool vtkDisplayConfiguration::LoadPVX(const char* fname)
 {
   pugi::xml_document doc;
@@ -261,6 +290,28 @@ bool vtkDisplayConfiguration::LoadPVX(const char* fname)
     }
 
     internals.Displays.push_back(std::move(info));
+  }
+
+  // Look for optional IndependentViewers element
+  internals.Viewers.clear();
+  auto viewers = process.child("IndependentViewers");
+  if (viewers)
+  {
+    for (auto viewer : viewers.children("Viewer"))
+    {
+      auto idAttr = viewer.attribute("Id");
+      auto eyeAttr = viewer.attribute("EyeSeparation");
+
+      if (!idAttr.empty() && !eyeAttr.empty())
+      {
+        vtkInternals::IndependentViewer viewer;
+        viewer.ViewerId = idAttr.as_int();
+        viewer.EyeSeparation = eyeAttr.as_double();
+        std::cout << "Found viewer " << viewer.ViewerId << ", eye separation: "
+                  << viewer.EyeSeparation << std::endl;
+        internals.Viewers.push_back(std::move(viewer));
+      }
+    }
   }
 
   return true;
