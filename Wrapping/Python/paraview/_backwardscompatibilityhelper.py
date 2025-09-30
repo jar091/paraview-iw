@@ -15,10 +15,9 @@ is removed, old scripts using it will fail with `AttributeError`.
 When everything else fails, `NotSupportedException` is thrown.
 See `setattr` and `getattr` methods.
 
-Each compatibility code is called depending on the current version
-and on the compatibility version asked by the script.
-Compatibility version should be specified before importing `simple` module.
-For instance:
+Backwards Compatibility code is called depending on the current version
+of ParaView and on the compatibility version requested by the script.
+For example, specifying the compatibility version as follows:
 
 .. code:: python
 
@@ -27,8 +26,10 @@ For instance:
     paraview.compatibility.minor=11
     from paraview.simple import *
 
-Will create fallback proxies and properties for deprecation done since 5.11
-and will fail for object deprecated before 5.11.
+will create fallback proxies and properties for deprecation done since 5.11
+and will fail for proxies deprecated before 5.11. The compatibility version
+can be set at any time, but it is recommended to set it before importing
+the `paraview.simple` module.
 """
 
 import paraview
@@ -48,6 +49,7 @@ def get_paraview_compatibility_version():
     version is set, it also checks if the compatibility version is greater or
     less than the current version and prints a warning.
     """
+    import paraview
     compatibility_version = paraview.compatibility.GetVersion()
     current_version = (sm.vtkSMProxyManager.GetVersionMajor(), sm.vtkSMProxyManager.GetVersionMinor())
     # Check if compatibility version is set.
@@ -60,6 +62,12 @@ def get_paraview_compatibility_version():
             "Compatibility version is set to %s while current version is %s. Executing with backwards compatibility "
             "mode enabled." % (compatibility_version, current_version))
         _Cache.LastCompatibilityVersion = compatibility_version
+        try:
+            import paraview.simple
+            paraview.simple._extend_simple(globals())
+        except Exception:
+            # paraview.simple may not be imported yet.
+            pass
     elif compatibility_version > current_version and (
             _Cache.LastCompatibilityVersion is None or _Cache.LastCompatibilityVersion != compatibility_version):
         paraview.print_warning(
@@ -1301,7 +1309,17 @@ def GetProxy(module, key, **kwargs):
             reader.Createcelltopointfiltereddata = 0
             return reader
 
-    # deprecation case
+    # deprecation cases
+    if type(key) == str and hasattr(paraview.simple, key):
+        # The proxy in paraview.simple may be a deprecated version imported after
+        # a statement like `from paraview.simple import *`, so check if we need to
+        # replace the key with the deprecated proxy's key.
+        new_proxy = builtins.getattr(paraview.simple, key)
+        if hasattr(new_proxy, "__paraview_create_object_key"):
+            new_key = builtins.getattr(paraview.simple, key).__paraview_create_object_key
+            if new_key != key and type(new_key) == tuple and len(new_key) == 2:
+                key = new_key
+
     if type(key) == tuple and len(key) == 2:
         proxy = builtins.getattr(module, key[1])(**kwargs)
 
@@ -1324,29 +1342,31 @@ def get_deprecated_proxies(proxiesNS):
     proxies[proxiesNS.sources] = []
     proxies[proxiesNS.filters] = []
 
+    # proxies deprecated in 5. 13 and their substitutes
     if compatibility_version <= (5, 13):
-        proxies[proxiesNS.filters] += [("GhostCellsGenerator", "GhostCells")]
-        proxies[proxiesNS.filters] += [("AddFieldArrays", "FieldArraysFromFile")]
-        proxies[proxiesNS.filters] += [("AppendArcLength", "PolylineLength")]
-        proxies[proxiesNS.filters] += [("AppendLocationAttributes", "Coordinates")]
-        proxies[proxiesNS.filters] += [("BlockScalars", "BlockIds")]
-        proxies[proxiesNS.filters] += [("ComputeConnectedSurfaceProperties", "ConnectedSurfaceProperties")]
-        proxies[proxiesNS.filters] += [("GenerateGlobalIds", "GlobalPointAndCellIds")]
-        proxies[proxiesNS.filters] += [("GenerateIds", "PointAndCellIds")]
-        proxies[proxiesNS.filters] += [("GenerateProcessIds", "ProcessIds")]
-        proxies[proxiesNS.filters] += [("GenerateSpatioTemporalHarmonics", "SpatioTemporalHarmonics")]
-        proxies[proxiesNS.filters] += [("GenerateSurfaceNormals", "SurfaceNormals")]
-        proxies[proxiesNS.filters] += [("GenerateSurfaceTangents", "SurfaceTangents")]
-        proxies[proxiesNS.filters] += [("LevelScalarsOverlappingAMR", "OverlappingAMRLevelIds")]
+        proxies[proxiesNS.filters] += [("GhostCellsGenerator", "GhostCells"),
+            ("AddFieldArrays", "FieldArraysFromFile"),
+            ("AppendArcLength", "PolylineLength"),
+            ("AppendLocationAttributes", "Coordinates"),
+            ("BlockScalars", "BlockIds"),
+            ("ComputeConnectedSurfaceProperties", "ConnectedSurfaceProperties"),
+            ("GenerateGlobalIds", "GlobalPointAndCellIds"),
+            ("GenerateIds", "PointAndCellIds"),
+            ("GenerateProcessIds", "ProcessIds"),
+            ("GenerateSpatioTemporalHarmonics", "SpatioTemporalHarmonics"),
+            ("GenerateSurfaceNormals", "SurfaceNormals"),
+            ("GenerateSurfaceTangents", "SurfaceTangents"),
+            ("LevelScalarsOverlappingAMR", "OverlappingAMRLevelIds")]
 
+    # proxies deprecated in 6.0 and their subsitutes
     if compatibility_version <= (6, 0):
-        proxies[proxiesNS.filters] += [("HyperTreeGridCellCenters", "CellCenters")]
-        proxies[proxiesNS.filters] += [("HyperTreeGridFeatureEdgesFilter", "FeatureEdges")]
-        proxies[proxiesNS.filters] += [("HyperTreeGridGhostCellsGenerator", "GhostCells")]
-        proxies[proxiesNS.filters] += [("HyperTreeGridAxisReflection", "AxisAlignedReflectionFilter")]
-        proxies[proxiesNS.filters] += [("ProcessIdScalars", "ProcessIds")]
-        proxies[proxiesNS.filters] += [("Reflect", "AxisAlignedReflectionFilter")]
-        proxies[proxiesNS.filters] += [("HyperTreeGridVisibleLeavesSize", "HyperTreeGridGenerateFields")]
+        proxies[proxiesNS.filters] += [("HyperTreeGridCellCenters", "CellCenters"),
+            ("HyperTreeGridFeatureEdgesFilter", "FeatureEdges"),
+            ("HyperTreeGridGhostCellsGenerator", "GhostCells"),
+            ("HyperTreeGridAxisReflection", "AxisAlignedReflectionFilter"),
+            ("ProcessIdScalars", "ProcessIds"),
+            ("Reflect", "AxisAlignedReflectionFilter"),
+            ("HyperTreeGridVisibleLeavesSize", "HyperTreeGridGenerateFields")]
 
     return proxies
 

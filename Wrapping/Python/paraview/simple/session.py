@@ -296,7 +296,12 @@ def _add_functions(g):
         for deprecatedProxyPair in modules[proxyModule]:
             oldProxyLabel = deprecatedProxyPair[0]
             newProxyLabel = deprecatedProxyPair[1]
-            if not newProxyLabel in g and _func_name_valid(newProxyLabel):
+
+            if oldProxyLabel in g:
+                # Remove old deprecated proxy function and replace it with new one
+                del g[oldProxyLabel]
+            if _func_name_valid(newProxyLabel):
+                # Add deprecated proxy function
                 f = _create_func(deprecatedProxyPair, proxyModule)
                 f.__doc__ = "{} is a deprecated proxy. It will be automatically replaced by {}".format(
                     oldProxyLabel, newProxyLabel
