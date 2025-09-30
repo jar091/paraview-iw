@@ -11,6 +11,7 @@
 #include "vtkSMProxy.h"
 #include "vtkSMProxyLocator.h"
 #include "vtkSMRenderViewProxy.h"
+#include "vtkStringFormatter.h"
 #include "vtkVRQueue.h"
 
 #include <algorithm>
@@ -42,6 +43,20 @@ void vtkSMVRTrackStyleProxy::SetControlledProxy(vtkSMProxy* proxy)
     vtkSMDoubleVectorProperty* dvp;
     dvp = vtkSMDoubleVectorProperty::SafeDownCast(this->GetProperty("EyeSeparation"));
     dvp->SetElement(0, this->EyeSeparation);
+
+    int numViewers = rvProxy->GetNumberOfViewers();
+    if (numViewers > 1)
+    {
+      std::cout << "Need to clear and re-add roles for " << numViewers << " viewers" << std::endl;
+      this->ClearAllRoles();
+      for (int i = 0; i < numViewers; ++i)
+      {
+        std::string role("Tracker");
+        this->AddTrackerRole(role + vtk::to_string(rvProxy->GetId(i)));
+      }
+
+      this->InvokeEvent(Superclass::INTERACTOR_STYLE_REQUEST_CONFIGURE);
+    }
   }
 }
 
