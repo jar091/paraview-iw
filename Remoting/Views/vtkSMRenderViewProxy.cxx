@@ -123,6 +123,16 @@ void RotateElevation(vtkCamera* camera, double angle)
     return _err_result;                                                                            \
   }
 
+#define vtkCheckNumViewersMacro(_obj, _idx, _err_result)                                          \
+  int nViewers = _obj->GetNumberOfViewers();                                                     \
+                                                                                                   \
+  if (_idx < 0 || _idx >= nViewers)                                                               \
+  {                                                                                                \
+    vtkErrorWithObjectMacro(_obj, << "Viewer index " << _idx << " out of range, there are "       \
+                                  << nViewers << " viewers.");                                   \
+    return _err_result;                                                                            \
+  }
+
 class vtkSMRenderViewProxy::vtkInternals
 {
 public:
@@ -234,6 +244,55 @@ public:
     vtkCheckNumDisplaysMacro(info, index, errorResult);
 
     return info->GetUpperRight(index);
+  }
+
+  const char* GetName(vtkSMSession* session, int index)
+  {
+    vtkPVCAVEConfigInformation* info = GetOrCreateServerInfo(session);
+
+    vtkCheckCAVEModeMacro(info, "");
+    vtkCheckNumDisplaysMacro(info, index, "");
+
+    return info->GetName(index);
+  }
+
+  int GetViewerId(vtkSMSession* session, int index)
+  {
+    vtkPVCAVEConfigInformation* info = GetOrCreateServerInfo(session);
+
+    vtkCheckCAVEModeMacro(info, -1);
+    vtkCheckNumDisplaysMacro(info, index, -1);
+
+    return info->GetViewerId(index);
+  }
+
+  int GetNumberOfViewers(vtkSMSession* session)
+  {
+    vtkPVCAVEConfigInformation* info = GetOrCreateServerInfo(session);
+
+    vtkCheckCAVEModeMacro(info, -1);
+
+    return info->GetNumberOfViewers();
+  }
+
+  int GetId(vtkSMSession* session, int viewerIndex)
+  {
+    vtkPVCAVEConfigInformation* info = GetOrCreateServerInfo(session);
+
+    vtkCheckCAVEModeMacro(info, -1);
+    vtkCheckNumViewersMacro(info, viewerIndex, -1);
+
+    return info->GetId(viewerIndex);
+  }
+
+  double GetEyeSeparation(vtkSMSession* session, int viewerIndex)
+  {
+    vtkPVCAVEConfigInformation* info = GetOrCreateServerInfo(session);
+
+    vtkCheckCAVEModeMacro(info, -1);
+    vtkCheckNumViewersMacro(info, viewerIndex, -1);
+
+    return info->GetEyeSeparation(viewerIndex);
   }
 
 private:
@@ -1760,4 +1819,34 @@ vtkTuple<double, 3> vtkSMRenderViewProxy::GetLowerRight(int index)
 vtkTuple<double, 3> vtkSMRenderViewProxy::GetUpperRight(int index)
 {
   return this->Internal->GetUpperRight(this->GetSession(), index);
+}
+
+//----------------------------------------------------------------------------
+const char* vtkSMRenderViewProxy::GetName(int index)
+{
+  return this->Internal->GetName(this->GetSession(), index);
+}
+
+//----------------------------------------------------------------------------
+int vtkSMRenderViewProxy::GetViewerId(int index)
+{
+  return this->Internal->GetViewerId(this->GetSession(), index);
+}
+
+//----------------------------------------------------------------------------
+int vtkSMRenderViewProxy::GetNumberOfViewers()
+{
+  return this->Internal->GetNumberOfViewers(this->GetSession());
+}
+
+//----------------------------------------------------------------------------
+int vtkSMRenderViewProxy::GetId(int viewerIndex)
+{
+  return this->Internal->GetId(this->GetSession(), viewerIndex);
+}
+
+//----------------------------------------------------------------------------
+double vtkSMRenderViewProxy::GetEyeSeparation(int viewerIndex)
+{
+  return this->Internal->GetEyeSeparation(this->GetSession(), viewerIndex);
 }

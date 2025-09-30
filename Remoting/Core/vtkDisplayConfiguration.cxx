@@ -30,6 +30,7 @@ public:
     bool Coverable = false;
     bool Show2DOverlays = true;
     int ViewerId = -1;
+    std::string Name;
 
     void Print(ostream& os, vtkIndent indent) const
     {
@@ -121,6 +122,14 @@ int vtkDisplayConfiguration::GetNumberOfDisplays() const
 }
 
 //----------------------------------------------------------------------------
+const char* vtkDisplayConfiguration::GetName(int index) const
+{
+  const auto& internals = (*this->Internals);
+  auto& config = internals.Displays.at(index);
+  return config.Name.empty() ? nullptr : config.Name.c_str();
+}
+
+//----------------------------------------------------------------------------
 const char* vtkDisplayConfiguration::GetEnvironment(int index) const
 {
   const auto& internals = (*this->Internals);
@@ -193,25 +202,25 @@ vtkTuple<double, 3> vtkDisplayConfiguration::GetUpperRight(int index) const
 }
 
 //----------------------------------------------------------------------------
-int vtkDisplayConfiguration::GetNumberOfViewers()
+int vtkDisplayConfiguration::GetNumberOfViewers() const
 {
   const auto& internals = (*this->Internals);
   return static_cast<int>(internals.Viewers.size());
 }
 
 //----------------------------------------------------------------------------
-int vtkDisplayConfiguration::GetId(int viewerIndex)
+int vtkDisplayConfiguration::GetId(int viewerIndex) const
 {
   const auto& internals = (*this->Internals);
-  auto& viewerConfig = internals.Viewers.at(index);
+  auto& viewerConfig = internals.Viewers.at(viewerIndex);
   return viewerConfig.ViewerId;
 }
 
 //----------------------------------------------------------------------------
-double vtkDisplayConfiguration::GetEyeSeparation(int viewerId)
+double vtkDisplayConfiguration::GetEyeSeparation(int viewerIndex) const
 {
   const auto& internals = (*this->Internals);
-  auto& viewerConfig = internals.Viewers.at(index);
+  auto& viewerConfig = internals.Viewers.at(viewerIndex);
   return viewerConfig.EyeSeparation;
 }
 
@@ -281,12 +290,20 @@ bool vtkDisplayConfiguration::LoadPVX(const char* fname)
       display.attribute("LowerRight").as_string(), display.attribute("UpperRight").as_string());
 
     info.Coverable = display.attribute("Coverable").as_bool();
-    info.ViewerId = display.attribute("ViewerId").as_int();
+
+    auto vidAttr = display.attribute("ViewerId");
+    info.ViewerId = vidAttr.empty() ? -1 : display.attribute("ViewerId").as_int();
 
     auto showAttr = display.attribute("Show2DOverlays");
     if (!showAttr.empty())
     {
       info.Show2DOverlays = showAttr.as_bool();
+    }
+
+    auto nameAttr = display.attribute("Name");
+    if (!nameAttr.empty())
+    {
+      info.Name = nameAttr.as_string();
     }
 
     internals.Displays.push_back(std::move(info));
@@ -310,6 +327,10 @@ bool vtkDisplayConfiguration::LoadPVX(const char* fname)
         std::cout << "Found viewer " << viewer.ViewerId << ", eye separation: "
                   << viewer.EyeSeparation << std::endl;
         internals.Viewers.push_back(std::move(viewer));
+      }
+      else
+      {
+        vtkWarningMacro("Viewer elements without both Id and EyeSeparation will be ignored");
       }
     }
   }
