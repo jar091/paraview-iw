@@ -18,6 +18,8 @@
 #include "vtkPVIncubatorCAVEInteractionStylesModule.h" // for export macro
 #include "vtkSMVRInteractorStyleProxy.h"
 
+#include <map>
+
 class vtkMatrix4x4;
 class vtkSMDoubleVectorProperty;
 class vtkSMIntVectorProperty;
@@ -53,8 +55,14 @@ private:
   vtkSMVRTrackStyleProxy(const vtkSMVRTrackStyleProxy&) = delete; // Not implemented.
   void operator=(const vtkSMVRTrackStyleProxy&) = delete;         // Not implemented.
 
+class Viewer
+{
+public:
   vtkNew<vtkMatrix4x4> TrackerMatrix;
   double EyeSeparation;
+};
+
+  std::map<int, Viewer> Trackers;
 };
 
 #endif // vtkSMVRTrackStyleProxy_h
