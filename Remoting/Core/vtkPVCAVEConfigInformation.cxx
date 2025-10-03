@@ -4,6 +4,7 @@
 
 #include "vtkClientServerStream.h"
 #include "vtkDisplayConfiguration.h"
+#include "vtkMultiProcessController.h"
 #include "vtkObjectFactory.h"
 #include "vtkProcessModule.h"
 #include "vtkRemotingCoreConfiguration.h"
@@ -23,9 +24,15 @@ public:
   bool FullScreen;
   std::vector<int> Geometries;
   std::vector<int> HasCorners;
+  std::vector<int> Show2DOverlays;
   std::vector<double> LowerLefts;
   std::vector<double> LowerRights;
   std::vector<double> UpperRights;
+  std::vector<std::string> Names;
+  std::vector<int> ViewerIds;
+  int NumberOfViewers;
+  std::vector<int> Ids;
+  std::vector<double> EyeSeparations;
 };
 
 //----------------------------------------------------------------------------
@@ -43,6 +50,10 @@ vtkPVCAVEConfigInformation::~vtkPVCAVEConfigInformation() = default;
 //----------------------------------------------------------------------------
 void vtkPVCAVEConfigInformation::CopyFromObject(vtkObject* vtkNotUsed(obj))
 {
+  vtkMultiProcessController* controller = vtkMultiProcessController::GetGlobalController();
+  int rank = controller->GetLocalProcessId();
+  std::cout << "Rank " << rank << " CopyFromObject" << std::endl;
+
   auto config = vtkRemotingCoreConfiguration::GetInstance();
   auto caveConfig = config->GetDisplayConfiguration();
 
@@ -55,14 +66,20 @@ void vtkPVCAVEConfigInformation::CopyFromObject(vtkObject* vtkNotUsed(obj))
   this->Internal->ShowBorders = caveConfig->GetShowBorders();
   this->Internal->FullScreen = caveConfig->GetFullScreen();
 
+  this->Internal->Show2DOverlays.resize(0);
   this->Internal->Geometries.resize(0);
   this->Internal->HasCorners.resize(0);
   this->Internal->LowerLefts.resize(0);
   this->Internal->LowerRights.resize(0);
   this->Internal->UpperRights.resize(0);
+  this->Internal->Names.resize(0);
+  this->Internal->ViewerIds.resize(0);
 
   for (int i = 0; i < numberOfDisplays; ++i)
   {
+    bool show2DOverlays = caveConfig->GetShow2DOverlays(i);
+    this->Internal->Show2DOverlays.push_back(show2DOverlays ? 1 : 0);
+
     vtkTuple<int, 4> geom = caveConfig->GetGeometry(i);
     this->Internal->Geometries.push_back(geom[0]);
     this->Internal->Geometries.push_back(geom[1]);
@@ -86,6 +103,23 @@ void vtkPVCAVEConfigInformation::CopyFromObject(vtkObject* vtkNotUsed(obj))
     this->Internal->UpperRights.push_back(upperRight[0]);
     this->Internal->UpperRights.push_back(upperRight[1]);
     this->Internal->UpperRights.push_back(upperRight[2]);
+
+    const char* name = caveConfig->GetName(i);
+    this->Internal->Names.push_back(name ? std::string(name) : std::string(""));
+
+    int viewerId = caveConfig->GetViewerId(i);
+    this->Internal->ViewerIds.push_back(viewerId);
+  }
+
+  int numberOfViewers = caveConfig->GetNumberOfViewers();
+  this->Internal->NumberOfViewers = numberOfViewers;
+  this->Internal->Ids.resize(0);
+  this->Internal->EyeSeparations.resize(0);
+
+  for (int i = 0; i < numberOfViewers; ++i)
+  {
+    this->Internal->Ids.push_back(caveConfig->GetId(i));
+    this->Internal->EyeSeparations.push_back(caveConfig->GetEyeSeparation(i));
   }
 }
 
@@ -99,6 +133,10 @@ void vtkPVCAVEConfigInformation::AddInformation(vtkPVInformation* pvinfo)
     return;
   }
 
+  vtkMultiProcessController* controller = vtkMultiProcessController::GetGlobalController();
+  int rank = controller->GetLocalProcessId();
+  std::cout << "Rank " << rank << " AddInformation" << std::endl;
+
   int numberOfDisplays = info->GetNumberOfDisplays();
 
   this->Internal->IsInCAVE = info->GetIsInCAVE();
@@ -107,14 +145,20 @@ void vtkPVCAVEConfigInformation::AddInformation(vtkPVInformation* pvinfo)
   this->Internal->ShowBorders = info->GetShowBorders();
   this->Internal->FullScreen = info->GetFullScreen();
 
+  this->Internal->Show2DOverlays.resize(0);
   this->Internal->Geometries.resize(0);
   this->Internal->HasCorners.resize(0);
   this->Internal->LowerLefts.resize(0);
   this->Internal->LowerRights.resize(0);
   this->Internal->UpperRights.resize(0);
+  this->Internal->Names.resize(0);
+  this->Internal->ViewerIds.resize(0);
 
   for (int i = 0; i < numberOfDisplays; ++i)
   {
+    bool show2DOverlays = info->GetShow2DOverlays(i);
+    this->Internal->Show2DOverlays.push_back(show2DOverlays ? 1 : 0);
+
     vtkTuple<int, 4> geom = info->GetGeometry(i);
     this->Internal->Geometries.push_back(geom[0]);
     this->Internal->Geometries.push_back(geom[1]);
@@ -138,18 +182,40 @@ void vtkPVCAVEConfigInformation::AddInformation(vtkPVInformation* pvinfo)
     this->Internal->UpperRights.push_back(upperRight[0]);
     this->Internal->UpperRights.push_back(upperRight[1]);
     this->Internal->UpperRights.push_back(upperRight[2]);
+
+    this->Internal->Names.push_back(std::string(info->GetName(i)));
+    this->Internal->ViewerIds.push_back(info->GetViewerId(i));
+  }
+
+  int numberOfViewers = info->GetNumberOfViewers();
+  this->Internal->Ids.resize(0);
+  this->Internal->EyeSeparations.resize(0);
+
+  for (int i = 0; i < numberOfViewers; ++i)
+  {
+    this->Internal->Ids.push_back(info->GetId(i));
+    this->Internal->EyeSeparations.push_back(info->GetEyeSeparation(i));
   }
 }
 
 //----------------------------------------------------------------------------
 void vtkPVCAVEConfigInformation::CopyToStream(vtkClientServerStream* css)
 {
+  vtkMultiProcessController* controller = vtkMultiProcessController::GetGlobalController();
+  int rank = controller->GetLocalProcessId();
+  std::cout << "Rank " << rank << " CopyToStream" << std::endl;
+
   css->Reset();
 
   *css << vtkClientServerStream::Reply;
   *css << this->Internal->IsInCAVE << this->Internal->NumberOfDisplays
        << this->Internal->EyeSeparation << this->Internal->ShowBorders
        << this->Internal->FullScreen;
+
+  for (std::size_t i = 0; i < this->Internal->Show2DOverlays.size(); ++i)
+  {
+    *css << this->Internal->Show2DOverlays[i];
+  }
 
   for (std::size_t i = 0; i < this->Internal->Geometries.size(); ++i)
   {
@@ -176,12 +242,40 @@ void vtkPVCAVEConfigInformation::CopyToStream(vtkClientServerStream* css)
     *css << this->Internal->UpperRights[i];
   }
 
+  for (std::size_t i = 0; i < this->Internal->Names.size(); ++i)
+  {
+    *css << this->Internal->Names[i];
+  }
+
+  for (std::size_t i = 0; i < this->Internal->ViewerIds.size(); ++i)
+  {
+    *css << this->Internal->ViewerIds[i];
+  }
+
+  *css << this->Internal->NumberOfViewers;
+
+  std::cout << "  wrote " << this->Internal->NumberOfViewers << " viewers to stream" << std::endl;
+
+  for (std::size_t i = 0; i < this->Internal->Ids.size(); ++i)
+  {
+    *css << this->Internal->Ids[i];
+  }
+
+  for (std::size_t i = 0; i < this->Internal->EyeSeparations.size(); ++i)
+  {
+    *css << this->Internal->EyeSeparations[i];
+  }
+
   *css << vtkClientServerStream::End;
 }
 
 //----------------------------------------------------------------------------
 void vtkPVCAVEConfigInformation::CopyFromStream(const vtkClientServerStream* css)
 {
+  vtkMultiProcessController* controller = vtkMultiProcessController::GetGlobalController();
+  int rank = controller->GetLocalProcessId();
+  std::cout << "Rank " << rank << " CopyFromStream" << std::endl;
+
   int idx = 0;
   if (!css->GetArgument(0, idx++, &this->Internal->IsInCAVE))
   {
@@ -211,6 +305,18 @@ void vtkPVCAVEConfigInformation::CopyFromStream(const vtkClientServerStream* css
 
   // Use the one we just read out of the stream, above
   int numberOfDisplays = this->Internal->NumberOfDisplays;
+
+  // Copy the Show2DOverlays values from the stream
+  this->Internal->Show2DOverlays.resize(numberOfDisplays);
+
+  for (int i = 0; i < numberOfDisplays; ++i)
+  {
+    if (!css->GetArgument(0, idx++, &(this->Internal->Show2DOverlays[i])))
+    {
+      vtkErrorMacro("Error parsing Show2DOverlays from message.");
+      return;
+    }
+  }
 
   // Copy the Geometries from the stream
   this->Internal->Geometries.resize(4 * numberOfDisplays);
@@ -287,6 +393,65 @@ void vtkPVCAVEConfigInformation::CopyFromStream(const vtkClientServerStream* css
       }
     }
   }
+
+  // Copy the Names values from the stream
+  this->Internal->Names.resize(numberOfDisplays);
+
+  for (int i = 0; i < numberOfDisplays; ++i)
+  {
+    if (!css->GetArgument(0, idx++, &(this->Internal->Names[i])))
+    {
+      vtkErrorMacro("Error parsing Names from message.");
+      return;
+    }
+  }
+
+  // Copy the ViewerId values from the stream
+  this->Internal->ViewerIds.resize(numberOfDisplays);
+
+  for (int i = 0; i < numberOfDisplays; ++i)
+  {
+    if (!css->GetArgument(0, idx++, &(this->Internal->ViewerIds[i])))
+    {
+      vtkErrorMacro("Error parsing ViewerIds from message.");
+      return;
+    }
+  }
+
+  if (!css->GetArgument(0, idx++, &this->Internal->NumberOfViewers))
+  {
+    vtkErrorMacro("Error parsing NumberOfViewers from message.");
+    return;
+  }
+
+  std::cout << "  read " << this->Internal->NumberOfViewers << " from stream" << std::endl;
+
+  int numberOfViewers = this->Internal->NumberOfViewers;
+
+  // Copy the Id values from the stream
+  this->Internal->Ids.resize(numberOfViewers);
+
+  for (int i = 0; i < numberOfViewers; ++i)
+  {
+    if (!css->GetArgument(0, idx++, &(this->Internal->Ids[i])))
+    {
+      vtkErrorMacro("Error parsing Ids from message.");
+      return;
+    }
+    std::cout << "  next Id: " << this->Internal->Ids[i] << std::endl;
+  }
+
+  // Copy the EyeSeparation values from the stream
+  this->Internal->EyeSeparations.resize(numberOfViewers);
+
+  for (int i = 0; i < numberOfViewers; ++i)
+  {
+    if (!css->GetArgument(0, idx++, &(this->Internal->EyeSeparations[i])))
+    {
+      vtkErrorMacro("Error parsing EyeSeparations from message.");
+      return;
+    }
+  }
 }
 
 //----------------------------------------------------------------------------
@@ -317,6 +482,12 @@ bool vtkPVCAVEConfigInformation::GetFullScreen()
 int vtkPVCAVEConfigInformation::GetNumberOfDisplays()
 {
   return this->Internal->NumberOfDisplays;
+}
+
+//----------------------------------------------------------------------------
+bool vtkPVCAVEConfigInformation::GetShow2DOverlays(int index)
+{
+  return this->Internal->Show2DOverlays.at(index) == 1 ? true : false;
 }
 
 //----------------------------------------------------------------------------
@@ -368,6 +539,36 @@ vtkTuple<double, 3> vtkPVCAVEConfigInformation::GetUpperRight(int index)
   ithTuple[1] = this->Internal->UpperRights.at(idx++);
   ithTuple[2] = this->Internal->UpperRights.at(idx++);
   return ithTuple;
+}
+
+//----------------------------------------------------------------------------
+const char* vtkPVCAVEConfigInformation::GetName(int index)
+{
+  return this->Internal->Names.at(index).c_str();
+}
+
+//----------------------------------------------------------------------------
+int vtkPVCAVEConfigInformation::GetViewerId(int index)
+{
+  return this->Internal->ViewerIds.at(index);
+}
+
+//----------------------------------------------------------------------------
+int vtkPVCAVEConfigInformation::GetNumberOfViewers()
+{
+  return this->Internal->NumberOfViewers;
+}
+
+//----------------------------------------------------------------------------
+int vtkPVCAVEConfigInformation::GetId(int viewerIndex)
+{
+  return this->Internal->Ids.at(viewerIndex);
+}
+
+//----------------------------------------------------------------------------
+double vtkPVCAVEConfigInformation::GetEyeSeparation(int viewerIndex)
+{
+  return this->Internal->EyeSeparations.at(viewerIndex);
 }
 
 //----------------------------------------------------------------------------

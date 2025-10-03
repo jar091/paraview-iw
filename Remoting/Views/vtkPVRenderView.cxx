@@ -16,6 +16,7 @@
 #include "vtkCommunicator.h"
 #include "vtkCuller.h"
 #include "vtkDataRepresentation.h"
+#include "vtkDisplayConfiguration.h"
 #include "vtkFXAAOptions.h"
 #include "vtkFloatArray.h"
 #include "vtkInformation.h"
@@ -47,6 +48,7 @@
 #include "vtkPVDataRepresentation.h"
 #include "vtkPVGridAxes3DActor.h"
 #include "vtkPVHardwareSelector.h"
+#include "vtkIndependentViewerCollection.h"
 #include "vtkPVInteractorStyle.h"
 #include "vtkPVLogger.h"
 #include "vtkPVMaterialLibrary.h"
@@ -66,6 +68,7 @@
 #include "vtkPointData.h"
 #include "vtkPolarAxesActor2D.h"
 #include "vtkProcessModule.h"
+#include "vtkRemotingCoreConfiguration.h"
 #include "vtkRenderViewBase.h"
 #include "vtkRenderWindow.h"
 #include "vtkRenderWindowInteractor.h"
@@ -136,6 +139,7 @@ public:
   bool OSPRayShadows;
   bool OSPRayDenoise;
   int OSPRayCount;
+  bool Hide2DOverlays;
   vtkNew<vtkFloatArray> ArrayHolder;
   vtkNew<vtkWindowToImageFilter> ZGrabber;
 
@@ -438,11 +442,33 @@ vtkPVRenderView::vtkPVRenderView()
   this->RenderView = vtkRenderViewBase::New();
   this->RenderView->SetRenderWindow(window);
 
+  // The default is to always draw the NonCompositedRenderer
+  this->Internals->Hide2DOverlays = false;
+  vtkMultiProcessController* controller = vtkMultiProcessController::GetGlobalController();
+  int procId = controller->GetLocalProcessId();
+  vtkProcessModule::ProcessTypes procType = vtkProcessModule::GetProcessType();
+
+  // In tile/cave mode, user can disable drawing the NonCompositedRenderer
+  // on any displays.
+  if (procType == vtkProcessModule::PROCESS_RENDER_SERVER ||
+    procType == vtkProcessModule::PROCESS_SERVER)
+  {
+    if (this->InTileDisplayMode() || this->InCaveDisplayMode())
+    {
+      auto displayConfig = vtkRemotingCoreConfiguration::GetInstance()->GetDisplayConfiguration();
+      if (displayConfig != nullptr)
+      {
+        this->Internals->Hide2DOverlays = !displayConfig->GetShow2DOverlays(procId);
+      }
+    }
+  }
+
   this->NonCompositedRenderer = vtkRenderer::New();
   this->NonCompositedRenderer->EraseOff();
   this->NonCompositedRenderer->InteractiveOff();
   this->NonCompositedRenderer->SetLayer(2);
   this->NonCompositedRenderer->SetActiveCamera(this->RenderView->GetRenderer()->GetActiveCamera());
+  this->NonCompositedRenderer->SetDraw(!this->Internals->Hide2DOverlays);
   window->AddRenderer(this->NonCompositedRenderer);
   window->SetNumberOfLayers(3);
   this->RenderView->GetRenderer()->GetActiveCamera()->ParallelProjectionOff();
@@ -542,6 +568,9 @@ vtkPVRenderView::vtkPVRenderView()
   this->SynchronizedRenderers = vtkPVSynchronizedRenderer::New();
   this->SynchronizedRenderers->Initialize(this->GetSession());
   this->SynchronizedRenderers->SetRenderer(this->RenderView->GetRenderer());
+
+  this->ViewerCollection = vtkSmartPointer<vtkIndependentViewerCollection>::New();
+  this->SynchronizedRenderers->SetIndependentViewers(this->ViewerCollection.Get());
 
   // Add skybox actor.
   this->GetRenderer()->AddActor(this->Skybox);
@@ -675,6 +704,16 @@ void vtkPVRenderView::SetActiveCamera(vtkCamera* camera)
   {
     camera->SetParallelProjection(this->ParallelProjection);
   }
+}
+
+//----------------------------------------------------------------------------
+void vtkPVRenderView::SetIndependentViewers(vtkIndependentViewerCollection* viewers)
+{
+  std::cout << this->GetObjectDescription() << "::SetIndependentViewers("
+            << (viewers != nullptr ? viewers->GetObjectDescription() : "nullptr")
+            << ")" << std::endl;
+  this->ViewerCollection = viewers;
+  this->SynchronizedRenderers->SetIndependentViewers(this->ViewerCollection.Get());
 }
 
 //----------------------------------------------------------------------------
@@ -2782,6 +2821,11 @@ void vtkPVRenderView::SetGenericFilmicPresets(int type)
 
 //*****************************************************************
 // Forward to 3D renderer.
+//----------------------------------------------------------------------------
+void vtkPVRenderView::SetViewerId(int val)
+{
+  this->GetRenderer()->SetViewerId(val);
+}
 //----------------------------------------------------------------------------
 void vtkPVRenderView::SetUseDepthPeeling(int val)
 {

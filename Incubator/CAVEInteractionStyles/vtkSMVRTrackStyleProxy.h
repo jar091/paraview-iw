@@ -18,6 +18,8 @@
 #include "vtkPVIncubatorCAVEInteractionStylesModule.h" // for export macro
 #include "vtkSMVRInteractorStyleProxy.h"
 
+#include <map>
+
 class vtkMatrix4x4;
 class vtkSMDoubleVectorProperty;
 class vtkSMIntVectorProperty;
@@ -35,9 +37,14 @@ public:
   vtkTypeMacro(vtkSMVRTrackStyleProxy, vtkSMVRInteractorStyleProxy);
   void PrintSelf(ostream& os, vtkIndent indent) override;
   int GetControlledPropertySize() override { return 16; }
+  void SetControlledProxy(vtkSMProxy*) override;
 
   // Overridden to defer expensive calculations and update vtk objects
   bool Update() override;
+
+  // Overridden to query EyeSeparation property value and apply it to the
+  // currently controlled proxy.
+  void UpdateVTKObjects() override;
 
 protected:
   vtkSMVRTrackStyleProxy();
@@ -48,7 +55,14 @@ private:
   vtkSMVRTrackStyleProxy(const vtkSMVRTrackStyleProxy&) = delete; // Not implemented.
   void operator=(const vtkSMVRTrackStyleProxy&) = delete;         // Not implemented.
 
+class Viewer
+{
+public:
   vtkNew<vtkMatrix4x4> TrackerMatrix;
+  double EyeSeparation;
+};
+
+  std::map<int, Viewer> Trackers;
 };
 
 #endif // vtkSMVRTrackStyleProxy_h

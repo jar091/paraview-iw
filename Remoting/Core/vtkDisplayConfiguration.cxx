@@ -10,6 +10,12 @@
 #include <vector>
 #include <vtk_pugixml.h>
 
+namespace
+{
+  // Default eye separation to match the proxy property definition default
+  static constexpr double DEFAULT_EYE_SEPARATION = 0.065;
+}
+
 class vtkDisplayConfiguration::vtkInternals
 {
 public:
@@ -22,6 +28,9 @@ public:
     std::string Environment;
     bool HasCorners = false;
     bool Coverable = false;
+    bool Show2DOverlays = true;
+    int ViewerId = -1;
+    std::string Name;
 
     void Print(ostream& os, vtkIndent indent) const
     {
@@ -29,6 +38,7 @@ public:
          << this->Geometry[2] << ", " << this->Geometry[3] << endl;
       os << indent << "HasCorners: " << this->HasCorners << endl;
       os << indent << "Coverable: " << this->Coverable << endl;
+      os << indent << "Show2DOverlays: " << this->Show2DOverlays << endl;
       os << indent << "LoweLeft: " << this->LowerLeft[0] << ", " << this->LowerLeft[1] << ", "
          << this->LowerLeft[2] << endl;
       os << indent << "LowerRight: " << this->LowerRight[0] << ", " << this->LowerRight[1] << ", "
@@ -80,7 +90,14 @@ public:
     }
   };
 
+  struct IndependentViewer
+  {
+    int ViewerId;
+    double EyeSeparation;
+  };
+
   std::vector<Item> Displays;
+  std::vector<IndependentViewer> Viewers;
 };
 
 vtkStandardNewMacro(vtkDisplayConfiguration);
@@ -88,6 +105,10 @@ vtkStandardNewMacro(vtkDisplayConfiguration);
 vtkDisplayConfiguration::vtkDisplayConfiguration()
   : Internals(new vtkDisplayConfiguration::vtkInternals())
 {
+  ShowBorders = false;
+  Coverable = false;
+  FullScreen = false;
+  EyeSeparation = DEFAULT_EYE_SEPARATION;
 }
 
 //----------------------------------------------------------------------------
@@ -98,6 +119,14 @@ int vtkDisplayConfiguration::GetNumberOfDisplays() const
 {
   const auto& internals = (*this->Internals);
   return static_cast<int>(internals.Displays.size());
+}
+
+//----------------------------------------------------------------------------
+const char* vtkDisplayConfiguration::GetName(int index) const
+{
+  const auto& internals = (*this->Internals);
+  auto& config = internals.Displays.at(index);
+  return config.Name.empty() ? nullptr : config.Name.c_str();
 }
 
 //----------------------------------------------------------------------------
@@ -133,6 +162,22 @@ bool vtkDisplayConfiguration::GetCoverable(int index) const
 }
 
 //----------------------------------------------------------------------------
+bool vtkDisplayConfiguration::GetShow2DOverlays(int index) const
+{
+  const auto& internals = (*this->Internals);
+  auto& config = internals.Displays.at(index);
+  return config.Show2DOverlays;
+}
+
+//----------------------------------------------------------------------------
+int vtkDisplayConfiguration::GetViewerId(int index) const
+{
+  const auto& internals = (*this->Internals);
+  auto& config = internals.Displays.at(index);
+  return config.ViewerId;
+}
+
+//----------------------------------------------------------------------------
 vtkTuple<double, 3> vtkDisplayConfiguration::GetLowerLeft(int index) const
 {
   const auto& internals = (*this->Internals);
@@ -154,6 +199,29 @@ vtkTuple<double, 3> vtkDisplayConfiguration::GetUpperRight(int index) const
   const auto& internals = (*this->Internals);
   auto& config = internals.Displays.at(index);
   return config.UpperRight;
+}
+
+//----------------------------------------------------------------------------
+int vtkDisplayConfiguration::GetNumberOfViewers() const
+{
+  const auto& internals = (*this->Internals);
+  return static_cast<int>(internals.Viewers.size());
+}
+
+//----------------------------------------------------------------------------
+int vtkDisplayConfiguration::GetId(int viewerIndex) const
+{
+  const auto& internals = (*this->Internals);
+  auto& viewerConfig = internals.Viewers.at(viewerIndex);
+  return viewerConfig.ViewerId;
+}
+
+//----------------------------------------------------------------------------
+double vtkDisplayConfiguration::GetEyeSeparation(int viewerIndex) const
+{
+  const auto& internals = (*this->Internals);
+  auto& viewerConfig = internals.Viewers.at(viewerIndex);
+  return viewerConfig.EyeSeparation;
 }
 
 //----------------------------------------------------------------------------
@@ -203,7 +271,8 @@ bool vtkDisplayConfiguration::LoadPVX(const char* fname)
     this->FullScreen = fullscreen.attribute("Value").as_bool(false);
   }
 
-  this->EyeSeparation = process.child("EyeSeparation").attribute("Value").as_double(0.0);
+  this->EyeSeparation = process.child("EyeSeparation").attribute("Value")
+    .as_double(DEFAULT_EYE_SEPARATION);
 
   auto& internals = (*this->Internals);
   internals.Displays.clear();
@@ -222,7 +291,48 @@ bool vtkDisplayConfiguration::LoadPVX(const char* fname)
 
     info.Coverable = display.attribute("Coverable").as_bool();
 
+    auto vidAttr = display.attribute("ViewerId");
+    info.ViewerId = vidAttr.empty() ? -1 : display.attribute("ViewerId").as_int();
+
+    auto showAttr = display.attribute("Show2DOverlays");
+    if (!showAttr.empty())
+    {
+      info.Show2DOverlays = showAttr.as_bool();
+    }
+
+    auto nameAttr = display.attribute("Name");
+    if (!nameAttr.empty())
+    {
+      info.Name = nameAttr.as_string();
+    }
+
     internals.Displays.push_back(std::move(info));
+  }
+
+  // Look for optional IndependentViewers element
+  internals.Viewers.clear();
+  auto viewers = process.child("IndependentViewers");
+  if (viewers)
+  {
+    for (auto viewer : viewers.children("Viewer"))
+    {
+      auto idAttr = viewer.attribute("Id");
+      auto eyeAttr = viewer.attribute("EyeSeparation");
+
+      if (!idAttr.empty() && !eyeAttr.empty())
+      {
+        vtkInternals::IndependentViewer viewer;
+        viewer.ViewerId = idAttr.as_int();
+        viewer.EyeSeparation = eyeAttr.as_double();
+        std::cout << "Found viewer " << viewer.ViewerId << ", eye separation: "
+                  << viewer.EyeSeparation << std::endl;
+        internals.Viewers.push_back(std::move(viewer));
+      }
+      else
+      {
+        vtkWarningMacro("Viewer elements without both Id and EyeSeparation will be ignored");
+      }
+    }
   }
 
   return true;

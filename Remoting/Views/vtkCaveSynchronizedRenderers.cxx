@@ -4,6 +4,7 @@
 
 #include "vtkCamera.h"
 #include "vtkDisplayConfiguration.h"
+#include "vtkIndependentViewerCollection.h"
 #include "vtkMath.h"
 #include "vtkMultiProcessController.h"
 #include "vtkObjectFactory.h"
@@ -36,6 +37,7 @@ vtkCaveSynchronizedRenderers::vtkCaveSynchronizedRenderers()
   this->DisplayY[0] = 0.5;
   this->DisplayY[1] = 0.5;
   this->DisplayY[2] = -0.5;
+  this->ViewerId = -1;
 
   once = 1;
   this->SetParallelController(vtkMultiProcessController::GetGlobalController());
@@ -61,6 +63,8 @@ vtkCaveSynchronizedRenderers::vtkCaveSynchronizedRenderers()
       }
       if (displayConfig->GetHasCorners(rank))
       {
+        // std::cout << this->GetObjectDescription()
+        //           << " Defining display for " << displayConfig->GetName(rank) << std::endl;
         this->DefineDisplay(rank, displayConfig->GetLowerLeft(rank).GetData(),
           displayConfig->GetLowerRight(rank).GetData(),
           displayConfig->GetUpperRight(rank).GetData());
@@ -79,8 +83,43 @@ vtkCaveSynchronizedRenderers::~vtkCaveSynchronizedRenderers()
 //----------------------------------------------------------------------------
 void vtkCaveSynchronizedRenderers::HandleStartRender()
 {
+  // std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::HandleStartRender()" << std::endl;
   this->ImageReductionFactor = 1;
   this->Superclass::HandleStartRender();
+
+  auto displayConfig = vtkRemotingCoreConfiguration::GetInstance()->GetDisplayConfiguration();
+  const auto rank = this->ParallelController ? this->ParallelController->GetLocalProcessId() : -1;
+
+  if (rank >= 0 && rank < this->NumberOfDisplays)
+  {
+    // I'm a slave, my job is to update the local renderer/camera with
+    // data sent from my master. I will decide whether I should override
+    // the eye transform matrix already stored in my renderer's camera
+    // with one of the independent viewer transforms.
+    int displayVid = displayConfig->GetViewerId(rank);
+    vtkIndependentViewerCollection* viewers = this->IndependentViewers;
+    int numberOfViewers = viewers ? viewers->GetNumberOfIndependentViews() : 0;
+
+    if (numberOfViewers > 0 && displayVid >= 0 && displayVid < numberOfViewers)
+    {
+      // std::cout << this->GetObjectDescription() << " my ViewerId: " << displayVid
+      //           << ", overriding camera EyeTransformMatrix: [";
+      std::vector<double> values;
+      viewers->GetIndependentView(displayVid, values);
+      vtkCamera* cam = this->GetRenderer()->GetActiveCamera();
+      vtkMatrix4x4* eyeMatrix = cam->GetEyeTransformMatrix();
+      for (int i = 0; i < 4; ++i)
+      {
+        for (int j = 0; j < 4; ++j)
+        {
+          eyeMatrix->SetElement(i, j, values[i * 4 + j]);
+          // std::cout << eyeMatrix->GetElement(i, j) << " ";
+        }
+      }
+      // std::cout << "]" << std::endl;
+    }
+  }
+
   this->ComputeCamera(this->GetRenderer()->GetActiveCamera());
   this->GetRenderer()->ResetCameraClippingRange();
 }
@@ -88,11 +127,16 @@ void vtkCaveSynchronizedRenderers::HandleStartRender()
 //-----------------------------------------------------------------------------
 void vtkCaveSynchronizedRenderers::SetEyeSeparation(double eyeSeparation)
 {
+  std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::SetEyeSeparation("
+            << eyeSeparation << ")" << std::endl;
   this->EyeSeparation = eyeSeparation;
 }
 //-----------------------------------------------------------------------------
 void vtkCaveSynchronizedRenderers::SetNumberOfDisplays(int numberOfDisplays)
 {
+  std::cout << this->GetObjectDescription()
+            << " vtkCaveSynchronizedRenderers::SetNumberOfDisplays(" << numberOfDisplays << ")"
+            << std::endl;
   if (numberOfDisplays == this->NumberOfDisplays)
   {
     return;
@@ -143,6 +187,11 @@ void vtkCaveSynchronizedRenderers::SetNumberOfDisplays(int numberOfDisplays)
 void vtkCaveSynchronizedRenderers::DefineDisplay(
   int idx, double origin[3], double x[3], double y[3])
 {
+  std::cout << this->GetObjectDescription() << " vtkCaveSynchronizedRenderers::DefineDisplay("
+            << idx << ", origin: [" << origin[0] << ", " << origin[1] << ", " << origin[2] << "], "
+            << "x: [" << x[0] << ", " << x[1] << ", " << x[2] << "], "
+            << "y: [" << y[0] << ", " << y[1] << ", " << y[2]<< "]"
+            << std::endl;
   if (idx >= this->NumberOfDisplays)
   {
     vtkErrorMacro("idx is too high !");

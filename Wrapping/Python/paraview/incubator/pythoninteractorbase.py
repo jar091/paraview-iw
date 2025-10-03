@@ -32,3 +32,6 @@ class PythonInteractorBase():
 
     def HandleValuator(self, vtkSelf, numChannels, channelData):
         pass
+
+    def OnUnload(self, vtkSelf):
+        pass

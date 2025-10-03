@@ -72,6 +72,7 @@ protected:
   void SetRenderer(vtkRenderer* renderer) override;
 
   double EyeSeparation;
+  int ViewerId;
   int NumberOfDisplays;
   double** Displays;
   double DisplayOrigin[3];

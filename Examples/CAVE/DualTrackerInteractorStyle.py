@@ -1,0 +1,42 @@
+from paraview.simple import *
+# The import below is needed so that references to vtkSelf in this
+# module are recognized as instances of vtkSMVRInteratorStyleProxy.
+from paraview.incubator import vtkPVIncubatorCAVEInteractionStyles
+from paraview.incubator.pythoninteractorbase import PythonInteractorBase
+
+
+def create_interactor_style():
+    return DualTracker()
+
+
+class DualTracker(PythonInteractorBase):
+    def __init__(self):
+        # self.viewerMatrices = [0] * 32
+        self.viewer1Matrix = []
+        self.viewer2Matrix = []
+
+    def Initialize(self, vtkSelf):
+        # Removes any previous role bindings so the state is clean.
+        vtkSelf.ClearAllRoles()
+
+        # add two trackers for orientation/position matrix events
+        vtkSelf.AddTrackerRole("Viewer1")
+        vtkSelf.AddTrackerRole("Viewer2")
+
+    def Update(self, vtkSelf):
+        rvProxy = GetActiveView()
+        bothViews = [*self.viewer1Matrix, *self.viewer2Matrix]
+        rvProxy.SetPropertyWithName("IndependentViews", bothViews)
+
+    def HandleTracker(self, vtkSelf, role, sensor, matrix):
+        if role == "Viewer1":
+            print("HandleTracker() - Viewer1")
+            self.viewer1Matrix = [elt for elt in matrix]
+        elif role == "Viewer2":
+            print("HandleTracker() - Viewer2")
+            self.viewer2Matrix = [elt for elt in matrix]
+
+    def OnUnload(self, vtkSelf):
+        print("Python cleaning up independent views!")
+        rvProxy = GetActiveView()
+        rvProxy.SetPropertyWithName("IndependentViews", [])

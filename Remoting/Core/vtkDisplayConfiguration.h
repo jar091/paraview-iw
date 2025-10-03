@@ -47,19 +47,97 @@ public:
 
   ///@{
   /**
-   * Returns information about each display specified.  The `Coverable`
-   * field is only used on X windows systems, and indicates that the
-   * window should be manageable by the window manager.  This means it
-   * can be covered by other windows, and a taskbar item is available
-   * to bring it back to the front.
+   * Returns optional name string for the given display index, or nullptr if
+   * the Machine element has no Name attribute.
+   */
+  const char* GetName(int index) const;
+  ///@}
+
+  ///@{
+  /**
+   * Returns environment string for the given display index, or nullptr if
+   * the Machine element has no Environment attribute.
    */
   const char* GetEnvironment(int index) const;
+  ///@}
+
+  ///@{
+  /**
+   * Returns geometry (screen space size and position) for the given display
+   * index.
+   */
   vtkTuple<int, 4> GetGeometry(int index) const;
+  ///@}
+
+  ///@{
+  /**
+   * Returns positions of screen corners (in physical coordinates) for the
+   * given display.
+   */
   vtkTuple<double, 3> GetLowerLeft(int index) const;
   vtkTuple<double, 3> GetLowerRight(int index) const;
   vtkTuple<double, 3> GetUpperRight(int index) const;
+  ///@}
+
+  ///@{
+  /**
+   * Returns whether given display index has lower left, lower right, and
+   * upper right screen corners defined.
+   */
   bool GetHasCorners(int index) const;
+  ///@}
+
+  ///@{
+  /**
+   * Only used on X windows systems. Indicates that the window should be
+   * manageable by the window manager.  This means it can be covered by
+   * other windows, and a taskbar item is available to bring it back to the
+   * front.
+   */
   bool GetCoverable(int index) const;
+  ///@}
+
+  ///@{
+  /**
+   * Allows user to select which displays show/hide things like scalar bar,
+   * annotation, etc.
+   */
+  bool GetShow2DOverlays(int index) const;
+  ///@}
+
+  ///@{
+  /**
+   * Returns the configured viewer id for the given display index. Returns -1
+   * if the display has no viewer id attribute set.
+   */
+  int GetViewerId(int index) const;
+  ///@}
+
+  ///@{
+  /**
+   * Returns the number of child elements under the optional IndependentViewers
+   * element.  If provided, these are used to set default EyeSeparation for each
+   * of the independent viewers listed in the Machine elements.
+   */
+  int GetNumberOfViewers() const;
+  ///@}
+
+  ///@{
+  /**
+   * Returns the Id attribute of the given independent viewer index. In order to
+   * be used, this should match the ViewerId attribute of one or more Machine
+   * elements.
+   */
+  int GetId(int viewerIndex) const;
+  ///@}
+
+  ///@{
+  /**
+   * Returns the EyeSeparation attribute of the given independent viewer index.
+   * In order to be used, there should be a sibling "Id" element that matches
+   * the ViewerId attribute of one or more Machine elements.
+   */
+  double GetEyeSeparation(int viewerIndex) const;
   ///@}
 
   /**
@@ -75,10 +153,10 @@ private:
   vtkDisplayConfiguration(const vtkDisplayConfiguration&) = delete;
   void operator=(const vtkDisplayConfiguration&) = delete;
 
-  bool ShowBorders = false;
-  bool Coverable = false;
-  bool FullScreen = false;
-  double EyeSeparation = 0.0;
+  bool ShowBorders;
+  bool Coverable;
+  bool FullScreen;
+  double EyeSeparation;
 
   class vtkInternals;
   std::unique_ptr<vtkInternals> Internals;

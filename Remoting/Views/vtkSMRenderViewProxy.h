@@ -293,7 +293,9 @@ public:
   int GetNumberOfDisplays();
 
   /**
-   * @brief Get the remotely configured eye separation.
+   * @brief Get the remotely configured eye separation. This always returns the
+   * original value specified in the pvx file, even if a change on the client has
+   * caused the value to change on the servers.
    *
    * @return int
    */
@@ -320,6 +322,13 @@ public:
    * @return vtkTuple<int, 4>
    */
   vtkTuple<int, 4> GetGeometry(int index);
+
+  /**
+   * @brief Get whether or not the given display shows 2D overlays.
+   *
+   * @return bool
+   */
+  bool GetShow2DOverlays(int index);
 
   /**
    * @brief Get whether or not the given display has screen corner
@@ -352,6 +361,43 @@ public:
    * @return vtkTuple<double, 3>
    */
   vtkTuple<double, 3> GetUpperRight(int index);
+
+  /**
+   * @brief Get the optional name of the screen at the given index, or the
+   * empty string, if no name was set.
+   *
+   * @return const char*
+   */
+  const char* GetName(int index);
+
+  /**
+   * @brief Get the optional viewer id associated with the screen at the
+   * given index, or -1 if no viewer id was set.
+   *
+   * @return int
+   */
+  int GetViewerId(int index);
+
+  /**
+   * @brief Get the number of configured IndependentViewers in the pvx file.
+   *
+   * @return int
+   */
+  int GetNumberOfViewers();
+
+  /**
+   * @brief Get the id of the given indexed viewer.
+   *
+   * @return int
+   */
+  int GetId(int viewerIndex);
+
+  /**
+   * @brief Get the eye separation of the given indexed viewer.
+   *
+   * @return double
+   */
+  double GetEyeSeparation(int viewerIndex);
 
 protected:
   vtkSMRenderViewProxy();

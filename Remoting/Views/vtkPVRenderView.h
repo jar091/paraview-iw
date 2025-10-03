@@ -22,6 +22,8 @@
 #include "vtkSmartPointer.h"        // needed for iVar
 #include "vtkWeakPointer.h"         // needed for iVar
 
+#include <vector>
+
 class vtkAlgorithmOutput;
 class vtkCamera;
 class vtkCameraOrientationWidget;
@@ -48,6 +50,7 @@ class vtkPVCenterAxesActor;
 class vtkPVDataRepresentation;
 class vtkPVGridAxes3DActor;
 class vtkPVHardwareSelector;
+class vtkIndependentViewerCollection;
 class vtkPVInteractorStyle;
 class vtkPVMaterialLibrary;
 class vtkPVSynchronizedRenderer;
@@ -137,6 +140,8 @@ public:
   vtkCamera* GetActiveCamera();
   virtual void SetActiveCamera(vtkCamera*);
   ///@}
+
+  virtual void SetIndependentViewers(vtkIndependentViewerCollection* viewers);
 
   /**
    * Returns the interactor.
@@ -694,6 +699,7 @@ public:
    * Forward to 3D renderer.
    */
   vtkSetMacro(UseHiddenLineRemoval, bool);
+  virtual void SetViewerId(int val);
   virtual void SetUseDepthPeeling(int val);
   virtual void SetUseDepthPeelingForVolumes(bool val);
   virtual void SetMaximumNumberOfPeels(int val);
@@ -1265,6 +1271,7 @@ protected:
   vtkSmartPointer<vtkPolarAxesActor2D> PolarAxesActor;
   vtkNew<vtkSkybox> Skybox;
   vtkNew<vtkCameraOrientationWidget> CameraOrientationWidget;
+  vtkSmartPointer<vtkIndependentViewerCollection> ViewerCollection;
 
   int StillRenderImageReductionFactor;
   int InteractiveRenderImageReductionFactor;

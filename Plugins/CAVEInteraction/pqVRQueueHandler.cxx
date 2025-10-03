@@ -84,6 +84,7 @@ void pqVRQueueHandler::add(vtkSMVRInteractorStyleProxy* style)
 //----------------------------------------------------------------------------
 void pqVRQueueHandler::remove(vtkSMVRInteractorStyleProxy* style)
 {
+  style->OnUnload();
   this->Internals->Styles->RemoveItem(style);
   Q_EMIT stylesChanged();
 }
@@ -137,6 +138,7 @@ void pqVRQueueHandler::processEvents()
   {
     vtkVREvent event = events.front(); /* get first event on the queue */
     events.pop();
+
     vtkSMVRInteractorStyleProxy* style;
     for (this->Internals->Styles->InitTraversal();
          (style = vtkSMVRInteractorStyleProxy::SafeDownCast(

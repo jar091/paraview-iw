@@ -13,6 +13,7 @@
 #include "vtkOpenGLRenderer.h"
 #include "vtkPVClientServerSynchronizedRenderers.h"
 #include "vtkPVDefaultPass.h"
+#include "vtkIndependentViewerCollection.h"
 #include "vtkPVRenderViewSettings.h"
 #include "vtkPVServerInformation.h"
 #include "vtkPVSession.h"
@@ -409,6 +410,27 @@ void vtkPVSynchronizedRenderer::SetRenderer(vtkRenderer* ren)
 
   vtkSetObjectBodyMacro(Renderer, vtkOpenGLRenderer, glRenderer);
   this->SetupPasses();
+}
+
+//----------------------------------------------------------------------------
+void vtkPVSynchronizedRenderer::SetIndependentViewers(vtkIndependentViewerCollection* viewers)
+{
+  std::cout << this->GetObjectDescription() << "::SetIndependentViewers("
+            << (viewers != nullptr ? viewers->GetObjectDescription() : "nullptr")
+            << ")" << std::endl;
+  if (viewers != nullptr)
+  {
+    if (this->ParallelSynchronizer)
+    {
+      std::cout << "  set on ParallelSynchronizer" << std::endl;
+      this->ParallelSynchronizer->SetIndependentViewers(viewers);
+    }
+    if (this->CSSynchronizer)
+    {
+      std::cout << "  set on CSSynchronizer" << std::endl;
+      this->CSSynchronizer->SetIndependentViewers(viewers);
+    }
+  }
 }
 
 //----------------------------------------------------------------------------
