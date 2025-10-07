@@ -1017,6 +1017,7 @@ list (APPEND TESTS_WITHOUT_BASELINES
   ExpressionsExporter.xml
   ExpressionsSettings.xml
   ExtractParticlesOverTime.xml
+  FileDialogAllFavorites.xml
   FieldDataToAttribute.xml
   FileDialogOpenInteractClose.xml
   FluentReaderZoneSelection.xml
