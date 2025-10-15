@@ -87,7 +87,8 @@ int vtkSLACPlaneGlyphs::RequestData(vtkInformation* vtkNotUsed(request),
   VTK_CREATE(vtkThresholdPoints, threshold);
   threshold->SetExecutive(vtkSmartPointer<vtkCompositeDataPipeline>::New());
   threshold->SetInputConnection(probe->GetOutputPort());
-  threshold->ThresholdByUpper(0.5);
+  threshold->SetUpperThreshold(0.5);
+  threshold->SetThresholdFunction(vtkThresholdPoints::THRESHOLD_UPPER);
   threshold->SetInputArrayToProcess(
     0, 0, 0, vtkDataObject::FIELD_ASSOCIATION_POINTS, "vtkValidPointMask");
 
