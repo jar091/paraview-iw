@@ -4,15 +4,21 @@
 #include "pqLinePropertyWidget.h"
 #include "ui_pqLinePropertyWidget.h"
 
+#include "pqActiveObjects.h"
 #include "pqCoreUtilities.h"
+#include "pqPipelineSource.h"
 #include "pqPointPickingHelper.h"
+#include "pqRenderView.h"
 #include "vtkBoundingBox.h"
 #include "vtkCommand.h"
 #include "vtkMath.h"
+#include "vtkPVXMLElement.h"
 #include "vtkSMNewWidgetRepresentationProxy.h"
 #include "vtkSMProperty.h"
 #include "vtkSMPropertyGroup.h"
 #include "vtkSMPropertyHelper.h"
+
+#include "vtkLogger.h"
 
 class pqLinePropertyWidget::pqInternals
 {
@@ -126,10 +132,35 @@ pqLinePropertyWidget::pqLinePropertyWidget(
   pqCoreUtilities::connect(
     this->widgetProxy(), vtkCommand::PropertyModifiedEvent, this, SLOT(updateLengthLabel()));
   this->updateLengthLabel();
+
+  vtkPVXMLElement* hints = smgroup->GetHints();
+  if (hints)
+  {
+    for (unsigned int i = 0; i < hints->GetNumberOfNestedElements(); i++)
+    {
+      vtkPVXMLElement* hintsElement = hints->GetNestedElement(i);
+      if (strcmp(hintsElement->GetName(), "RepositionToView") == 0)
+      {
+        this->connect(ui.moveToActiveSource, SIGNAL(clicked()), SLOT(onRepositionToViewTriggered()));
+      }
+    }
+  }
 }
 
 //-----------------------------------------------------------------------------
 pqLinePropertyWidget::~pqLinePropertyWidget() = default;
+
+//-----------------------------------------------------------------------------
+void pqLinePropertyWidget::onRepositionToViewTriggered()
+{
+  pqRenderView* activeView = qobject_cast<pqRenderView*>(pqActiveObjects::instance().activeView());
+  if (activeView)
+  {
+    double cameraPos[3];
+    vtkSMPropertyHelper(activeView->getProxy(), "CameraPosition").Get(cameraPos, 3);
+    vtkLogF(INFO, "Camera position is: %lf, %lf, %lf", cameraPos[0], cameraPos[1], cameraPos[2]);
+  }
+}
 
 //-----------------------------------------------------------------------------
 void pqLinePropertyWidget::updateLengthLabel()
