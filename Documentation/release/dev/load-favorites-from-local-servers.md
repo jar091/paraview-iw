@@ -2,3 +2,6 @@
 
 ParaView now provides a way to load all favorites accessible from any local server. This option
 can be enable with the `Load All Favorites` in the General section in the Settings.
+
+A non retro-compatible changed has been made to be able to track where a favorite is created. It's
+necessary as we want to be able to modify an existing favorite.
