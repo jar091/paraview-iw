@@ -998,6 +998,10 @@ set(ZoomToData_TIMEOUT 150)
 list(APPEND TEST_WITHOUT_BASELINES_CLIENT_ONLY
   CellQualityForPixel.xml
   DefaultReadersSetting.xml
+  DelimitedTextReader.xml
+  DynamicFieldDataDomain.xml
+  ExportFilteredColumnsSpreadsheet.xml
+  ExportSpreadsheetFormatting.xml
   ExtractParticlesOverTime.xml
   HTGCellCentersBackwardCompat.xml
   HTGFeatureEdgesBackwardCompat.xml
@@ -1007,6 +1011,7 @@ list(APPEND TEST_WITHOUT_BASELINES_CLIENT_ONLY
   InformationPanel.xml
   IntegrationStrategy.xml
   OverrideProperty.xml
+  PartialArrayInLineChart.xml
   ProxyCategoriesConfiguration.xml
   ProxyCategoriesDialog.xml
   ProxyCategoriesDialogSettings.xml
@@ -1023,6 +1028,9 @@ list(APPEND TEST_WITHOUT_BASELINES_CLIENT_ONLY
   TensorPrincipalInvariants.xml
   TestFileListPropertyWidget.xml
   TestCompositePropertyWidgetDecorator.xml
+  ThresholdTable.xml
+  TimeKeeper.xml
+  WriteXMLTimeValue.xml
   YieldCriteria.xml
 )
 
@@ -1039,11 +1047,7 @@ list (APPEND TESTS_WITHOUT_BASELINES
   CellQualityForPixel.xml
   ChangeFileNameReaction.xml
   CustomOutputFormat.xml
-  DelimitedTextReader.xml
-  DynamicFieldDataDomain.xml
   ExplodeDataSet.xml
-  ExportFilteredColumnsSpreadsheet.xml
-  ExportSpreadsheetFormatting.xml
   ExpressionsDialog.xml
   ExpressionsExporter.xml
   ExpressionsSettings.xml
@@ -1058,7 +1062,6 @@ list (APPEND TESTS_WITHOUT_BASELINES
   ModifyGUIWindowTitle.xml
   OpacityWidgetRange.xml
   OpenHelp.xml
-  PartialArrayInLineChart.xml
   PlotOverLineLegacy.xml
   PointCellDataConversion.xml
   PolarAxesBackwardsCompatibility.xml
@@ -1088,11 +1091,8 @@ list (APPEND TESTS_WITHOUT_BASELINES
   TestOpenFOAMRestartFiles.xml
   TextSource.xml
   ThresholdBackwardsCompatibility.xml
-  ThresholdTable.xml
-  TimeKeeper.xml
   TimeManagerPanel.xml
   TimeManagerSequence.xml
-  WriteXMLTimeValue.xml
 )
 
 if (PARAVIEW_PLUGIN_ENABLE_EULATestPlugin)
