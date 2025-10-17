@@ -15,7 +15,7 @@
 //-----------------------------------------------------------------------------
 pqAlwaysConnectedBehavior::pqAlwaysConnectedBehavior(QObject* parentObject)
   : Superclass(parentObject)
-  , DefaultServer("builtin:")
+  , DefaultServer(vtkSMSession::GetBuiltinName())
 {
   auto core = pqPVApplicationCore::instance();
   assert(core != nullptr);

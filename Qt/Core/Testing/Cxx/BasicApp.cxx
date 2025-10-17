@@ -36,7 +36,7 @@ MainWindow::MainWindow()
   // automatically make a server connection
   pqApplicationCore* core = pqApplicationCore::instance();
   pqServerManagerModel* smmodel = core->getServerManagerModel();
-  pqServer* server = core->getObjectBuilder()->createServer(pqServerResource("builtin:"));
+  pqServer* server = core->getObjectBuilder()->createServer(pqServerResource(vtkSMSession::GetBuiltinName()));
 
   vtkSMSessionProxyManager* pxm = server->proxyManager();
 

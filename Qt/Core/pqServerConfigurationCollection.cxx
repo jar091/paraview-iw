@@ -93,7 +93,7 @@ pqServerConfigurationCollection::pqServerConfigurationCollection(QObject* parent
   : Superclass(parentObject)
 {
   // Add a configuration for the builtin server.
-  pqServerResource resource("builtin:");
+  pqServerResource resource(vtkSMSession::GetBuiltinName());
   pqServerConfiguration config;
   config.setName("builtin");
   config.setResource(resource);
