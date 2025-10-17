@@ -43,6 +43,9 @@ foreach (_paraview_package IN LISTS _paraview_packages)
     ${${_paraview_package}_find_package_vars})
 endforeach ()
 
+string(APPEND paraview_find_package_code
+  "list(APPEND CMAKE_PREFIX_PATH \"${CMAKE_PREFIX_PATH}\")\n")
+
 file(GENERATE
   OUTPUT  "${paraview_cmake_build_dir}/paraview-find-package-helpers.cmake"
   CONTENT "${paraview_find_package_code}")
