@@ -4,6 +4,10 @@
 cmake_minimum_required(VERSION 3.12...3.16 FATAL_ERROR)
 project(ParaView)
 
+if (POLICY CMP0127)
+  cmake_policy(SET CMP0127 NEW) # cmake_dependent_option changes
+endif ()
+
 # Disallow in-source build
 if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
   message(FATAL_ERROR
