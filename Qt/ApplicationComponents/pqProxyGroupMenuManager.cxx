@@ -752,6 +752,10 @@ void pqProxyGroupMenuManager::populateMenu()
     auto* rmenu = mainMenu->addMenu(tr("&Recent")) << pqSetName("Recent");
     this->Internal->RecentMenu = rmenu;
     this->connect(rmenu, SIGNAL(aboutToShow()), SLOT(populateRecentlyUsedMenu()));
+
+    // Populate the recently used menu for operating systems where the aboutToShow() signal is not
+    // always invoked, such as macOS with Qt 6.9.
+    this->populateRecentlyUsedMenu();
   }
 
   if (this->EnableFavorites)
