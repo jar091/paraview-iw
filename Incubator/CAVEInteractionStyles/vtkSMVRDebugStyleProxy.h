@@ -18,6 +18,7 @@
 
 class vtkCamera;
 class vtkMatrix4x4;
+class vtkTransform;
 class vtkSMRenderViewProxy;
 class vtkSMDoubleVectorProperty;
 class vtkSMIntVectorProperty;
@@ -38,6 +39,7 @@ protected:
   vtkSMVRDebugStyleProxy();
   ~vtkSMVRDebugStyleProxy() override = default;
 
+  bool HandleEvent(const vtkVREvent& event) override;
   void HandleButton(const vtkVREvent& event) override;
   void HandleValuator(const vtkVREvent& event) override;
   void HandleTracker(const vtkVREvent& event) override;
@@ -48,6 +50,13 @@ private:
 
   bool EnableReport;
   vtkNew<vtkMatrix4x4> TrackerMatrix;
+  vtkNew<vtkTransform> Transform;
+  int MoveX = 0;
+  int MoveY = 0;
+  bool Up = false;
+  bool Left = false;
+  bool Right = false;
+  bool Down = false;
 };
 
 #endif //  vtkSMVRDebugStyleProxy_h
